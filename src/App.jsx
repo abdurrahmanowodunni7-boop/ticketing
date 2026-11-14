@@ -11,6 +11,7 @@ import OrganizerNewEvent from './pages/OrganizerNewEvent';
 import OrganizerPayout from './pages/OrganizerPayout';
 import OrganizerEvent from './pages/OrganizerEvent';
 import { useAuth } from './auth.jsx';
+import OrganizerAttendees from './pages/OrganizerAttendees';
 
 function App() {
   const { user, logout } = useAuth();
@@ -62,6 +63,7 @@ function App() {
         <Route path="/organizer/new" element={<OrganizerNewEvent />} />
         <Route path="/organizer/payout" element={<OrganizerPayout />} />
         <Route path="/organizer/events/:id" element={<OrganizerEvent />} />
+                <Route path="/organizer/events/:id/attendees" element={<OrganizerAttendees />} />
       </Routes>
     </div>
   );

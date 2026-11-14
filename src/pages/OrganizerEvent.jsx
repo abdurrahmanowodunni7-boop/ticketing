@@ -135,6 +135,9 @@ export default function OrganizerEvent() {
       <h2 className="mt-4 text-3xl font-bold">{event.title}</h2>
       <p className="mt-1 text-gray-400">{event.venue} · {formatDate(event.startsAt)}</p>
       <p className="mt-1 text-sm text-gray-500">Status: {event.status}</p>
+            <Link to={`/organizer/events/${id}/attendees`} className="mt-4 inline-block rounded-lg bg-purple-600 px-4 py-2 text-sm font-semibold hover:bg-purple-700">
+        Sales and attendees
+      </Link>
 
       <h3 className="mt-10 text-2xl font-bold">Tickets</h3>
       <div className="mt-4 space-y-2">
