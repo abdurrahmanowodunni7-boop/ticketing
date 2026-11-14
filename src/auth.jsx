@@ -42,7 +42,7 @@ export function AuthProvider({ children }) {
     user: auth ? auth.user : null,
     token: auth ? auth.token : null,
     login: (email, password) => submit('login', { email, password }),
-    signup: (name, email, password) => submit('register', { name, email, password }),
+    signup: (name, email, password, role) => submit('register', { name, email, password, role }),
     logout,
   };
 

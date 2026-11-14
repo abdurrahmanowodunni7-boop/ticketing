@@ -121,6 +121,10 @@ router.post('/:id/publish', requireAuth, requireRole('ORGANIZER', 'ADMIN'), asyn
   const existing = await loadOwnedEvent(req, res);
   if (!existing) return;
 
+    const organizer = await prisma.user.findUnique({ where: { id: existing.organizerId } });
+  if (!organizer.subaccountCode) {
+    return res.status(400).json({ error: 'Set up your payout account before publishing.' });
+  }
   const count = await prisma.ticketType.count({ where: { eventId: existing.id } });
   if (count === 0) {
     return res.status(400).json({ error: 'Add at least one ticket type before publishing' });

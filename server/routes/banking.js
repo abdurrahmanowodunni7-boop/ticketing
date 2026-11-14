@@ -13,15 +13,41 @@ function psHeaders() {
   };
 }
 
-// Nigerian banks, for a dropdown.
+let bankCache = { at: 0, banks: [] };
+
+// Nigerian banks, for a dropdown. Fetches every page and keeps the list for 6 hours.
 router.get('/banks', requireAuth, async (req, res) => {
+  if (bankCache.banks.length > 0 && Date.now() - bankCache.at < 6 * 60 * 60 * 1000) {
+    return res.json({ banks: bankCache.banks });
+  }
   try {
-    const r = await fetch(`${PAYSTACK_URL}/bank?country=nigeria&perPage=100`, { headers: psHeaders() });
-    const d = await r.json();
-    if (!r.ok || !d.status) return res.status(502).json({ error: 'Could not load banks' });
-    res.json({ banks: d.data.map((b) => ({ name: b.name, code: b.code })) });
-  } catch {
-    res.status(502).json({ error: 'Could not reach Paystack' });
+    let all = [];
+    let next = null;
+    for (let page = 0; page < 10; page++) {
+      const url =
+        `${PAYSTACK_URL}/bank?country=nigeria&perPage=100` +
+        (next ? `&next=${encodeURIComponent(next)}` : '');
+      const r = await fetch(url, { headers: psHeaders() });
+      const d = await r.json();
+      if (!r.ok || !d.status) {
+        console.error('Bank list error:', r.status, d);
+        if (page === 0) return res.status(502).json({ error: 'Could not load the bank list from Paystack.' });
+        break;
+      }
+      all = all.concat(d.data);
+      next = d.meta && d.meta.next;
+      if (!next) break;
+    }
+    const seen = new Set();
+    const banks = all
+      .filter((b) => b.code && !seen.has(b.code) && seen.add(b.code))
+      .map((b) => ({ name: b.name, code: b.code }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+    bankCache = { at: Date.now(), banks };
+    res.json({ banks });
+  } catch (err) {
+    console.error('Bank list failed:', err.message);
+    res.status(502).json({ error: 'Could not reach Paystack. Check your internet connection and try again.' });
   }
 });
 
@@ -63,7 +89,7 @@ router.post('/subaccount', requireAuth, requireRole('ORGANIZER', 'ADMIN'), async
     const rd = await rr.json();
     if (!rr.ok || !rd.status) {
       console.error('Resolve error:', rd);
-      return res.status(400).json({ error: 'Could not verify that bank account' });
+      return res.status(400).json({ error: 'Could not verify that bank account. Check the bank and the number.' });
     }
 
     // 2. Create the Paystack subaccount. We set the fee per payment instead.
@@ -80,7 +106,7 @@ router.post('/subaccount', requireAuth, requireRole('ORGANIZER', 'ADMIN'), async
     const sd = await sr.json();
     if (!sr.ok || !sd.status) {
       console.error('Subaccount error:', sd);
-      return res.status(502).json({ error: 'Could not create payout account' });
+      return res.status(502).json({ error: 'Could not create the payout account. Please try again.' });
     }
 
     const updated = await prisma.user.update({

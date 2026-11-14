@@ -6,14 +6,20 @@ import Scanner from './pages/Scanner';
 import PaymentCallback from './pages/PaymentCallback';
 import Auth from './pages/Auth';
 import MyTickets from './pages/MyTickets';
+import OrganizerDashboard from './pages/OrganizerDashboard';
+import OrganizerNewEvent from './pages/OrganizerNewEvent';
+import OrganizerPayout from './pages/OrganizerPayout';
+import OrganizerEvent from './pages/OrganizerEvent';
 import { useAuth } from './auth.jsx';
 
 function App() {
   const { user, logout } = useAuth();
+  const isOrganizer = user && (user.role === 'ORGANIZER' || user.role === 'ADMIN');
+  const canScan = user && (user.role === 'SCANNER' || isOrganizer);
 
   return (
     <div className="min-h-screen bg-gray-950 text-white">
-      <nav className="flex items-center justify-between px-8 py-5">
+      <nav className="flex flex-wrap items-center justify-between gap-3 px-8 py-5">
         <Link to="/" className="text-2xl font-bold text-purple-400">
           Ticketing
         </Link>
@@ -21,6 +27,8 @@ function App() {
         <div className="flex gap-6">
           <Link to="/" className="hover:text-purple-400">Explore</Link>
           <Link to="/my-tickets" className="hover:text-purple-400">My Tickets</Link>
+          {isOrganizer && <Link to="/organizer" className="hover:text-purple-400">Organizer</Link>}
+          {canScan && <Link to="/scan" className="hover:text-purple-400">Scan</Link>}
         </div>
 
         {user ? (
@@ -49,6 +57,11 @@ function App() {
         <Route path="/payment/callback" element={<PaymentCallback />} />
         <Route path="/login" element={<Auth mode="login" />} />
         <Route path="/signup" element={<Auth mode="signup" />} />
+        <Route path="/organizer/signup" element={<Auth mode="signup" role="ORGANIZER" />} />
+        <Route path="/organizer" element={<OrganizerDashboard />} />
+        <Route path="/organizer/new" element={<OrganizerNewEvent />} />
+        <Route path="/organizer/payout" element={<OrganizerPayout />} />
+        <Route path="/organizer/events/:id" element={<OrganizerEvent />} />
       </Routes>
     </div>
   );

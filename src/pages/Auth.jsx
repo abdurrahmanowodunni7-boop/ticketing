@@ -2,12 +2,13 @@ import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth.jsx';
 
-export default function Auth({ mode }) {
+export default function Auth({ mode, role }) {
   const isSignup = mode === 'signup';
+  const isOrganizer = role === 'ORGANIZER';
   const { login, signup } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const next = (location.state && location.state.from) || '/';
+  const next = (location.state && location.state.from) || (isOrganizer ? '/organizer' : '/');
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -20,7 +21,7 @@ export default function Auth({ mode }) {
     setError('');
     setBusy(true);
     try {
-      if (isSignup) await signup(name, email, password);
+      if (isSignup) await signup(name, email, password, role);
       else await login(email, password);
       navigate(next, { replace: true });
     } catch (err) {
@@ -33,10 +34,17 @@ export default function Auth({ mode }) {
 
   return (
     <div className="mx-auto max-w-sm px-8 py-16">
-      <h2 className="text-3xl font-bold">{isSignup ? 'Create your account' : 'Welcome back'}</h2>
+      <h2 className="text-3xl font-bold">
+        {isSignup ? (isOrganizer ? 'Create an organizer account' : 'Create your account') : 'Welcome back'}
+      </h2>
+      {isOrganizer && (
+        <p className="mt-2 text-sm text-gray-400">
+          For people who sell tickets to their events. Use a different email from any customer account.
+        </p>
+      )}
       <form onSubmit={submit} className="mt-6 space-y-4">
         {isSignup && (
-          <input className={input} placeholder="Full name" value={name} onChange={(e) => setName(e.target.value)} />
+          <input className={input} placeholder={isOrganizer ? 'Your name or business name' : 'Full name'} value={name} onChange={(e) => setName(e.target.value)} />
         )}
         <input className={input} type="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} />
         <input
@@ -58,12 +66,20 @@ export default function Auth({ mode }) {
         {isSignup ? 'Already have an account? ' : 'New here? '}
         <Link
           to={isSignup ? '/login' : '/signup'}
-          state={{ from: next }}
+          state={{ from: location.state && location.state.from }}
           className="text-purple-400 hover:underline"
         >
           {isSignup ? 'Log in' : 'Create an account'}
         </Link>
       </p>
+      {!isOrganizer && (
+        <p className="mt-3 text-sm text-gray-500">
+          Selling tickets?{' '}
+          <Link to="/organizer/signup" className="text-purple-400 hover:underline">
+            Create an organizer account
+          </Link>
+        </p>
+      )}
     </div>
   );
 }
