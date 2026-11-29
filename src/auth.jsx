@@ -1,4 +1,4 @@
-import { createContext, useContext, useState } from 'react';
+import { createContext, useContext, useEffect, useState } from 'react';
 import { API_URL } from './api';
 
 const AuthContext = createContext(null);
@@ -11,21 +11,57 @@ function readStored() {
   }
 }
 
+async function post(path, body, token) {
+  const res = await fetch(`${API_URL}/auth/${path}`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: JSON.stringify(body || {}),
+  });
+  let data = {};
+  try {
+    data = await res.json();
+  } catch {
+    // no body
+  }
+  return { res, data };
+}
+
 export function AuthProvider({ children }) {
   const [auth, setAuth] = useState(readStored);
 
-  function logout() {
-    localStorage.removeItem('auth');
-    setAuth(null);
+  function save(next) {
+    if (next) localStorage.setItem('auth', JSON.stringify(next));
+    else localStorage.removeItem('auth');
+    setAuth(next);
   }
 
+  function logout() {
+    save(null);
+  }
+
+  // Old saved logins don't know if the email is verified, so ask the server once.
+  useEffect(() => {
+    if (!auth || !auth.token || (auth.user && auth.user.emailVerified === true)) return;
+    fetch(`${API_URL}/auth/me`, { headers: { Authorization: `Bearer ${auth.token}` } })
+      .then((res) => {
+        if (res.status === 401) {
+          save(null);
+          return null;
+        }
+        return res.ok ? res.json() : null;
+      })
+      .then((d) => {
+        if (d) save({ token: auth.token, user: d.user });
+      })
+      .catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   async function submit(path, body) {
-    const res = await fetch(`${API_URL}/auth/${path}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-    });
-    const data = await res.json();
+    const { res, data } = await post(path, body);
     if (!res.ok) {
       throw new Error(
         data.error === 'Invalid input'
@@ -33,9 +69,17 @@ export function AuthProvider({ children }) {
           : data.error || 'Something went wrong'
       );
     }
-    const saved = { token: data.token, user: data.user };
-    localStorage.setItem('auth', JSON.stringify(saved));
-    setAuth(saved);
+    save({ token: data.token, user: data.user });
+  }
+
+  async function authed(path, body) {
+    const { res, data } = await post(path, body, auth && auth.token);
+    if (res.status === 401) {
+      logout();
+      throw new Error('Your session expired. Please log in again.');
+    }
+    if (!res.ok) throw new Error(data.error || 'Something went wrong');
+    return data;
   }
 
   const value = {
@@ -44,6 +88,19 @@ export function AuthProvider({ children }) {
     login: (email, password) => submit('login', { email, password }),
     signup: (name, email, password, role) => submit('register', { name, email, password, role }),
     logout,
+    verifyEmail: async (code) => {
+      const data = await authed('verify-email', { code });
+      save({ token: auth.token, user: data.user });
+    },
+    resendCode: () => authed('resend-code', {}),
+    forgotPassword: async (email) => {
+      const { res, data } = await post('forgot-password', { email });
+      if (!res.ok) throw new Error(data.error || 'Something went wrong');
+    },
+    resetPassword: async (email, code, password) => {
+      const { res, data } = await post('reset-password', { email, code, password });
+      if (!res.ok) throw new Error(data.error || 'Something went wrong');
+    },
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -170,9 +170,17 @@ export default function EventDetails() {
                 Tickets will be sent to <span className="text-white">{user.email}</span>
               </p>
               {payError && <p className="mt-4 text-red-400">{payError}</p>}
+                            {user.emailVerified === false && (
+                <p className="mt-4 text-yellow-300">
+                  Verify your email to buy.{' '}
+                  <Link to="/verify-email" state={{ from: location.pathname }} className="font-semibold underline">
+                    Enter your code
+                  </Link>
+                </p>
+              )}
               <button
                 onClick={pay}
-                disabled={paying || !quote}
+                                disabled={paying || !quote || user.emailVerified === false}
                 className="mt-4 w-full rounded-lg bg-purple-600 py-3 text-lg font-semibold hover:bg-purple-700 disabled:bg-gray-700"
               >
                 {paying ? 'Taking you to payment...' : 'Pay now'}

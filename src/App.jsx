@@ -6,12 +6,14 @@ import Scanner from './pages/Scanner';
 import PaymentCallback from './pages/PaymentCallback';
 import Auth from './pages/Auth';
 import MyTickets from './pages/MyTickets';
+import VerifyEmail from './pages/VerifyEmail';
+import ForgotPassword from './pages/ForgotPassword';
 import OrganizerDashboard from './pages/OrganizerDashboard';
 import OrganizerNewEvent from './pages/OrganizerNewEvent';
 import OrganizerPayout from './pages/OrganizerPayout';
 import OrganizerEvent from './pages/OrganizerEvent';
-import { useAuth } from './auth.jsx';
 import OrganizerAttendees from './pages/OrganizerAttendees';
+import { useAuth } from './auth.jsx';
 
 function App() {
   const { user, logout } = useAuth();
@@ -49,6 +51,13 @@ function App() {
         )}
       </nav>
 
+      {user && user.emailVerified === false && (
+        <div className="bg-yellow-950 px-8 py-2 text-center text-sm text-yellow-200">
+          Verify your email to buy tickets.{' '}
+          <Link to="/verify-email" className="font-semibold underline">Enter your code</Link>
+        </div>
+      )}
+
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/events/:id" element={<EventDetails />} />
@@ -58,12 +67,14 @@ function App() {
         <Route path="/payment/callback" element={<PaymentCallback />} />
         <Route path="/login" element={<Auth mode="login" />} />
         <Route path="/signup" element={<Auth mode="signup" />} />
+        <Route path="/verify-email" element={<VerifyEmail />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/organizer/signup" element={<Auth mode="signup" role="ORGANIZER" />} />
         <Route path="/organizer" element={<OrganizerDashboard />} />
         <Route path="/organizer/new" element={<OrganizerNewEvent />} />
         <Route path="/organizer/payout" element={<OrganizerPayout />} />
         <Route path="/organizer/events/:id" element={<OrganizerEvent />} />
-                <Route path="/organizer/events/:id/attendees" element={<OrganizerAttendees />} />
+        <Route path="/organizer/events/:id/attendees" element={<OrganizerAttendees />} />
       </Routes>
     </div>
   );

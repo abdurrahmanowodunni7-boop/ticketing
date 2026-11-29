@@ -21,9 +21,13 @@ export default function Auth({ mode, role }) {
     setError('');
     setBusy(true);
     try {
-      if (isSignup) await signup(name, email, password, role);
-      else await login(email, password);
-      navigate(next, { replace: true });
+      if (isSignup) {
+        await signup(name, email, password, role);
+        navigate('/verify-email', { replace: true, state: { from: next } });
+      } else {
+        await login(email, password);
+        navigate(next, { replace: true });
+      }
     } catch (err) {
       setError(err.message);
       setBusy(false);
@@ -54,6 +58,11 @@ export default function Auth({ mode, role }) {
           value={password}
           onChange={(e) => setPassword(e.target.value)}
         />
+        {!isSignup && (
+          <p className="text-right text-sm">
+            <Link to="/forgot-password" className="text-purple-400 hover:underline">Forgot password?</Link>
+          </p>
+        )}
         {error && <p className="text-red-400">{error}</p>}
         <button
           disabled={busy}
