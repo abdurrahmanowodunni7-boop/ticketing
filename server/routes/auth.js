@@ -4,6 +4,7 @@ const jwt = require('jsonwebtoken');
 const { z } = require('zod');
 const prisma = require('../lib/prisma');
 const { requireAuth } = require('../middleware/auth');
+const { issueCode, checkCode, sendCodeEmail } = require('../lib/codes');
 
 const router = express.Router();
 
@@ -20,6 +21,14 @@ const loginSchema = z.object({
   password: z.string().min(1),
 });
 
+const codeSchema = z.object({ code: z.string().trim().regex(/^\d{6}$/) });
+const forgotSchema = z.object({ email: z.string().trim().toLowerCase().email() });
+const resetSchema = z.object({
+  email: z.string().trim().toLowerCase().email(),
+  code: z.string().trim().regex(/^\d{6}$/),
+  password: z.string().min(8).max(100),
+});
+
 function signToken(user) {
   return jwt.sign({ role: user.role }, process.env.JWT_SECRET, {
     subject: user.id,
@@ -34,7 +43,20 @@ function publicUser(user) {
     email: user.email,
     phone: user.phone,
     role: user.role,
+    emailVerified: !!user.emailVerifiedAt,
   };
+}
+
+// Makes and emails a code. Runs in the background so a slow mail server never slows the page.
+async function sendCode(user, purpose) {
+  const r = await issueCode(user.id, purpose);
+  if (r.tooSoon) return r;
+  try {
+    await sendCodeEmail(user, purpose, r.code);
+  } catch (err) {
+    console.error('Code email failed:', err.message);
+  }
+  return { sent: true };
 }
 
 router.post('/register', async (req, res) => {
@@ -53,6 +75,8 @@ router.post('/register', async (req, res) => {
   const user = await prisma.user.create({
     data: { name, email, passwordHash, phone, role },
   });
+
+  sendCode(user, 'VERIFY_EMAIL').catch((err) => console.error('Code failed:', err.message));
 
   res.status(201).json({ user: publicUser(user), token: signToken(user) });
 });
@@ -77,6 +101,74 @@ router.get('/me', requireAuth, async (req, res) => {
   const user = await prisma.user.findUnique({ where: { id: req.user.id } });
   if (!user) return res.status(404).json({ error: 'User not found' });
   res.json({ user: publicUser(user) });
+});
+
+// ---------- Verify email ----------
+
+router.post('/resend-code', requireAuth, async (req, res) => {
+  const user = await prisma.user.findUnique({ where: { id: req.user.id } });
+  if (!user) return res.status(404).json({ error: 'User not found' });
+  if (user.emailVerifiedAt) return res.json({ verified: true });
+
+  const r = await issueCode(user.id, 'VERIFY_EMAIL');
+  if (r.tooSoon) {
+    return res.status(429).json({ error: `Please wait ${r.waitSeconds} seconds before asking for a new code.` });
+  }
+  sendCodeEmail(user, 'VERIFY_EMAIL', r.code).catch((err) => console.error('Code email failed:', err.message));
+  res.json({ sent: true });
+});
+
+router.post('/verify-email', requireAuth, async (req, res) => {
+  const parsed = codeSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: 'Enter the 6-digit code.' });
+
+  const user = await prisma.user.findUnique({ where: { id: req.user.id } });
+  if (!user) return res.status(404).json({ error: 'User not found' });
+  if (user.emailVerifiedAt) return res.json({ user: publicUser(user) });
+
+  const ok = await checkCode(user.id, 'VERIFY_EMAIL', parsed.data.code);
+  if (!ok) return res.status(400).json({ error: 'That code is wrong or has expired.' });
+
+  const updated = await prisma.user.update({
+    where: { id: user.id },
+    data: { emailVerifiedAt: new Date() },
+  });
+  res.json({ user: publicUser(updated) });
+});
+
+// ---------- Forgot password ----------
+
+router.post('/forgot-password', async (req, res) => {
+  const parsed = forgotSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: 'Enter a valid email.' });
+
+  const user = await prisma.user.findUnique({ where: { email: parsed.data.email } });
+  if (user) sendCode(user, 'RESET_PASSWORD').catch((err) => console.error('Code failed:', err.message));
+
+  // The same answer whether or not the account exists, so nobody can check who is registered.
+  res.json({ ok: true, message: 'If that email has an account, a code is on its way.' });
+});
+
+router.post('/reset-password', async (req, res) => {
+  const parsed = resetSchema.safeParse(req.body);
+  if (!parsed.success) {
+    return res.status(400).json({ error: 'Enter the 6-digit code and a password of at least 8 characters.' });
+  }
+  const { email, code, password } = parsed.data;
+
+  const user = await prisma.user.findUnique({ where: { email } });
+  const ok = user && (await checkCode(user.id, 'RESET_PASSWORD', code));
+  if (!ok) return res.status(400).json({ error: 'That code is wrong or has expired.' });
+
+  await prisma.user.update({
+    where: { id: user.id },
+    data: {
+      passwordHash: await bcrypt.hash(password, 12),
+      // They received a code at this address, so it is proven theirs.
+      emailVerifiedAt: user.emailVerifiedAt || new Date(),
+    },
+  });
+  res.json({ ok: true });
 });
 
 module.exports = router;

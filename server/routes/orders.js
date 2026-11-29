@@ -84,6 +84,12 @@ router.post('/', requireAuth, async (req, res) => {
 
   const buyer = await prisma.user.findUnique({ where: { id: req.user.id } });
   if (!buyer) return res.status(401).json({ error: 'Please log in again' });
+    if (!buyer.emailVerifiedAt) {
+    return res.status(403).json({
+      error: 'Please verify your email before buying tickets.',
+      code: 'EMAIL_NOT_VERIFIED',
+    });
+  }
 
   const merged = mergeItems(parsed.data.items);
   const ids = Object.keys(merged);
@@ -193,3 +199,5 @@ router.post('/', requireAuth, async (req, res) => {
 });
 
 module.exports = router;
+
+

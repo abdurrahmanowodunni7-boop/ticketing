@@ -48,6 +48,10 @@ enum FeeMethod {
   PERCENTAGE
   FIXED_TIERS
 }
+enum CodePurpose {
+  VERIFY_EMAIL
+  RESET_PASSWORD
+}
 
 model User {
   id             String   @id @default(uuid())
@@ -60,10 +64,12 @@ model User {
   accountName    String?
   accountLast4   String?
   subaccountCode String?
+  emailVerifiedAt DateTime?
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
   eventsOrganized    Event[]             @relation("OrganizerEvents")
+  emailCodes         EmailCode[]
   orders             Order[]
   scannerAssignments ScannerAssignment[]
   scanLogs           ScanLog[]
@@ -216,4 +222,18 @@ model FeeTier {
   id       String @id @default(uuid())
   upToKobo Int    @unique
   feeKobo  Int
+}
+model EmailCode {
+  id        String      @id @default(uuid())
+  userId    String
+  purpose   CodePurpose
+  codeHash  String
+  attempts  Int         @default(0)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime    @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, purpose])
 }
