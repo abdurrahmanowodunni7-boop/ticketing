@@ -6,6 +6,9 @@ const { requireAuth, requireRole } = require('../middleware/auth');
 
 const router = express.Router();
 
+// A repeat scan inside this time does not use up a re-entry.
+const REPEAT_SECONDS = 10;
+
 const scanSchema = z.object({
   eventId: z.string().min(1),
   token: z.string().trim().min(10).max(200),
@@ -89,26 +92,51 @@ router.post('/', requireAuth, requireRole('SCANNER', 'ORGANIZER', 'ADMIN'), asyn
     return res.json({ ok: false, result: 'CANCELLED', message: 'Ticket is cancelled or refunded', ...info });
   }
 
-  // Single atomic update: only one scan can ever win.
-  const won = await prisma.ticket.updateMany({
-    where: { id: ticket.id, status: 'VALID', firstAdmittedAt: null },
-    data: { firstAdmittedAt: new Date() },
+  // Lock the ticket so two scanners take turns, then decide.
+  const outcome = await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM "Ticket" WHERE id = ${ticket.id} FOR UPDATE`;
+    const current = await tx.ticket.findUnique({ where: { id: ticket.id } });
+    const now = new Date();
+
+    const done = async (ok, result, message, saved = result) => {
+      await tx.scanLog.create({
+        data: { ticketId: ticket.id, eventId, scannerId: req.user.id, result: saved },
+      });
+      return { ok, result, message, firstAdmittedAt: current.firstAdmittedAt };
+    };
+
+    if (current.status !== 'VALID') return done(false, 'CANCELLED', 'Ticket is cancelled or refunded');
+
+    if (!current.firstAdmittedAt) {
+      await tx.ticket.update({ where: { id: ticket.id }, data: { firstAdmittedAt: now } });
+      return done(true, 'ADMITTED', 'Entry allowed');
+    }
+
+    if (!event.reentryEnabled) {
+      return done(false, 'ALREADY_USED', 'Ticket already used', 'ALREADY_INSIDE');
+    }
+
+    const recent = await tx.scanLog.findFirst({
+      where: {
+        ticketId: ticket.id,
+        result: { in: ['ADMITTED', 'REENTRY_ALLOWED'] },
+        scannedAt: { gt: new Date(now.getTime() - REPEAT_SECONDS * 1000) },
+      },
+    });
+    if (recent) {
+      return done(false, 'JUST_SCANNED', 'Scanned a moment ago. Do not admit a second person.', 'ALREADY_INSIDE');
+    }
+
+    if (current.reentryCount >= event.maxReentries) {
+      return done(false, 'REENTRY_LIMIT_REACHED', 'No re-entries left');
+    }
+
+    const used = current.reentryCount + 1;
+    await tx.ticket.update({ where: { id: ticket.id }, data: { reentryCount: used } });
+    return done(true, 'REENTRY_ALLOWED', `Re-entry ${used} of ${event.maxReentries}. Check the wristband.`);
   });
 
-  if (won.count === 1) {
-    await log(ticket.id, 'ADMITTED');
-    return res.json({ ok: true, result: 'ADMITTED', message: 'Entry allowed', ...info });
-  }
-
-  const current = await prisma.ticket.findUnique({ where: { id: ticket.id } });
-  await log(ticket.id, 'ALREADY_INSIDE');
-  return res.json({
-    ok: false,
-    result: 'ALREADY_USED',
-    message: 'Ticket already used',
-    firstAdmittedAt: current.firstAdmittedAt,
-    ...info,
-  });
+  res.json({ ...outcome, ...info });
 });
 
 module.exports = router;

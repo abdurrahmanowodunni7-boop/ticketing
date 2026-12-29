@@ -4,7 +4,7 @@ import QRCode from 'qrcode';
 import { API_URL, formatDate } from '../api';
 import { useAuth } from '../auth.jsx';
 
-function TicketCard({ ticket, eventTitle }) {
+function TicketCard({ ticket, eventTitle, reentry }) {
   const [src, setSrc] = useState('');
 
   useEffect(() => {
@@ -18,7 +18,7 @@ function TicketCard({ ticket, eventTitle }) {
       <p className="text-gray-400">{ticket.attendeeName}</p>
       {src && <img src={src} alt="Ticket QR code" className="mx-auto mt-4 rounded-lg bg-white" />}
       {ticket.used ? (
-        <p className="mt-3 text-sm font-semibold text-red-400">Already used</p>
+        <p className="mt-3 text-sm font-semibold text-red-400">{reentry ? 'Checked in' : 'Already used'}</p>
       ) : (
         <p className="mt-3 text-xs text-gray-500">Show this QR code at the entrance</p>
       )}
@@ -71,11 +71,13 @@ export default function Tickets() {
         {data.event.title} · {data.event.venue} · {formatDate(data.event.startsAt)}
       </p>
       <p className="mt-4 rounded-lg bg-gray-900 p-4 text-sm text-gray-300">
-        Each ticket can be scanned once. Once it has been scanned, it cannot be used again.
+        {data.event.reentryEnabled
+          ? `Re-entry is allowed: after your first entry you can come back up to ${data.event.maxReentries} times. Keep your wristband on.`
+          : 'Each ticket can be scanned once. Once it has been scanned, it cannot be used again.'}
       </p>
       <div className="mt-8 grid gap-6 sm:grid-cols-2">
         {data.tickets.map((t) => (
-          <TicketCard key={t.id} ticket={t} eventTitle={data.event.title} />
+          <TicketCard key={t.id} ticket={t} eventTitle={data.event.title} reentry={data.event.reentryEnabled} />
         ))}
       </div>
     </div>

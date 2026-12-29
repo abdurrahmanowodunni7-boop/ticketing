@@ -13,6 +13,7 @@ export default function OrganizerNewEvent() {
   const [venue, setVenue] = useState('');
   const [startsAt, setStartsAt] = useState('');
   const [description, setDescription] = useState('');
+  const [reentry, setReentry] = useState(false);
   const [tickets, setTickets] = useState([{ name: '', price: '', quantity: '' }]);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -70,6 +71,7 @@ export default function OrganizerNewEvent() {
           venue: venue.trim(),
           description: description.trim() || undefined,
           startsAt: when.toISOString(),
+          reentryEnabled: reentry,
         });
         createdId.current = data.event.id;
       }
@@ -112,6 +114,16 @@ export default function OrganizerNewEvent() {
           value={description}
           onChange={(e) => setDescription(e.target.value)}
         />
+
+        <label className="flex items-center gap-3">
+          <input
+            type="checkbox"
+            checked={reentry}
+            disabled={!!createdId.current}
+            onChange={(e) => setReentry(e.target.checked)}
+          />
+          <span>Allow re-entry (guests can leave and come back up to 2 times)</span>
+        </label>
 
         <h3 className="pt-4 text-xl font-bold">Tickets</h3>
         <p className="text-sm text-gray-400">

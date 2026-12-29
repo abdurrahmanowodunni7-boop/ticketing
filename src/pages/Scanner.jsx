@@ -168,7 +168,9 @@ export default function Scanner() {
       {result && (
         <div className={`fixed inset-0 z-50 flex flex-col items-center justify-center p-8 text-center ${good ? 'bg-green-600' : 'bg-red-600'}`}>
           <p className="text-5xl font-extrabold">
-            {good ? 'ADMITTED' : result.result === 'ALREADY_USED' ? 'ALREADY USED' : 'REFUSED'}
+            {good
+              ? result.result === 'REENTRY_ALLOWED' ? 'RE-ENTRY' : 'ADMITTED'
+              : result.result === 'ALREADY_USED' ? 'ALREADY USED' : 'REFUSED'}
           </p>
           <p className="mt-4 text-xl">{result.message}</p>
           {result.attendeeName && (
