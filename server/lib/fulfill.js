@@ -1,4 +1,5 @@
 const crypto = require('crypto');
+const { Prisma } = require('@prisma/client');
 const prisma = require('./prisma');
 const { sendTicketEmail } = require('./mailer');
 
@@ -15,19 +16,64 @@ function encryptToken(token) {
   return [iv, tag, enc].map((b) => b.toString('base64url')).join('.');
 }
 
+// Are there still enough seats for every item in this order?
+async function seatsStillFree(tx, order, now) {
+  for (const item of order.items) {
+    const type = await tx.ticketType.findUnique({ where: { id: item.ticketTypeId } });
+    const sold = await tx.ticket.count({ where: { ticketTypeId: type.id, status: 'VALID' } });
+    const held = await tx.orderItem.aggregate({
+      _sum: { quantity: true },
+      where: {
+        ticketTypeId: type.id,
+        orderId: { not: order.id },
+        order: { status: 'PENDING', expiresAt: { gt: now } },
+      },
+    });
+    const wanted = order.items
+      .filter((i) => i.ticketTypeId === type.id)
+      .reduce((sum, i) => sum + i.quantity, 0);
+    if (wanted > type.quantity - sold - (held._sum.quantity || 0)) return false;
+  }
+  return true;
+}
+
 // Marks an order paid and creates its tickets. Safe to call more than once.
 async function fulfillOrder(reference, paidKobo, payload) {
   const result = await prisma.$transaction(async (tx) => {
-    const order = await tx.order.findUnique({
-      where: { paystackReference: reference },
-      include: { items: true },
-    });
+    const find = () =>
+      tx.order.findUnique({
+        where: { paystackReference: reference },
+        include: { items: true },
+      });
+    let order = await find();
     if (!order) return { ok: false, reason: 'NOT_FOUND' };
+
+    // Same lock as when creating orders, so nobody can take these seats while we check.
+    const ids = order.items.map((i) => i.ticketTypeId);
+    await tx.$queryRaw(
+      Prisma.sql`SELECT id FROM "TicketType" WHERE id IN (${Prisma.join(ids)}) FOR UPDATE`
+    );
+    order = await find(); // it may have changed while we waited
+
+    if (order.status === 'FAILED') return { ok: false, reason: 'SOLD_OUT' };
     if (order.status === 'PAID') return { ok: true, orderId: order.id, already: true };
 
     if (paidKobo !== order.totalKobo) {
       console.error('Amount mismatch for', reference, paidKobo, order.totalKobo);
       return { ok: false, reason: 'AMOUNT_MISMATCH' };
+    }
+
+    // Paid after the hold ended: only issue tickets if the seats are still free.
+    const now = new Date();
+    if (order.expiresAt <= now && !(await seatsStillFree(tx, order, now))) {
+      await tx.order.update({ where: { id: order.id }, data: { status: 'FAILED' } });
+      await tx.paymentEvent.upsert({
+        where: { providerRef: reference },
+        update: {},
+        create: { providerRef: reference, eventType: 'refund_needed', payload: payload || {} },
+      });
+      console.error('REFUND NEEDED (sold out):', reference, order.buyerEmail, paidKobo / 100);
+      return { ok: false, reason: 'SOLD_OUT' };
     }
 
     // Only one caller can win this update, so tickets are never created twice.

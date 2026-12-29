@@ -27,6 +27,11 @@ export default function PaymentCallback() {
           navigate(`/tickets/${data.orderId}`, { replace: true });
           return;
         }
+        if (data.code === 'SOLD_OUT') {
+          setFailed(true);
+          setMessage(`${data.error} Please contact support with your reference: ${reference}`);
+          return;
+        }
       } catch {}
       tries += 1;
       if (tries >= 10) {

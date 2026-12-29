@@ -76,6 +76,12 @@ router.get('/verify/:reference', async (req, res) => {
     if (d.data.status !== 'success') return res.json({ status: 'PENDING' });
 
     const result = await fulfillOrder(reference, d.data.amount, d.data);
+    if (result.reason === 'SOLD_OUT') {
+      return res.status(409).json({
+        code: 'SOLD_OUT',
+        error: 'Your payment came in after your ticket hold ended and the tickets sold out. You are due a refund.',
+      });
+    }
     if (!result.ok) return res.status(409).json({ error: 'Payment could not be matched to the order' });
     res.json({ status: 'PAID', orderId: result.orderId });
   } catch (err) {
