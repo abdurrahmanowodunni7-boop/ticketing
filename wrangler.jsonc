@@ -1,5 +1,5 @@
 {
-  "name": "ticketing",
+  "name": "raymond-ticketing",
   "compatibility_date": "2026-12-01",
   "build": { "command": "npm run build" },
   "assets": {

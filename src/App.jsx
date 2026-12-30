@@ -24,7 +24,7 @@ function App() {
     <div className="min-h-screen bg-gray-950 text-white">
       <nav className="flex flex-wrap items-center justify-between gap-3 px-8 py-5">
         <Link to="/" className="text-2xl font-bold text-purple-400">
-          Ticketing
+          Raymond Ticketing
         </Link>
 
         <div className="flex gap-6">

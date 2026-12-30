@@ -24,7 +24,7 @@ transport
   .sendMail({
     from: process.env.MAIL_FROM || process.env.SMTP_USER,
     to,
-    subject: 'Ticketing test email',
+    subject: 'Raymond Ticketing test email',
     text: 'If you can read this, your email settings work.',
   })
   .then((info) => console.log('Sent. Server said:', info.response))
