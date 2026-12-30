@@ -19,8 +19,15 @@ const organizerRoutes = require('./routes/organizer');
 
 const app = express();
 
+// Online, the host puts a proxy in front of the server. This lets rate limits see each visitor's own address.
+if (process.env.TRUST_PROXY) app.set('trust proxy', Number(process.env.TRUST_PROXY));
+
 app.use(helmet());
-app.use(cors());
+// Only your own website may call this server from a browser.
+const allowedOrigins = (process.env.APP_URL || 'http://localhost:5173')
+  .split(',')
+  .map((o) => o.trim().replace(/\/$/, ''));
+app.use(cors({ origin: allowedOrigins }));
 
 // Webhooks first: they need the raw request body, and must never be rate limited.
 app.use('/webhooks', webhookRoutes);
