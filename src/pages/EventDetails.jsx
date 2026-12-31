@@ -192,6 +192,9 @@ export default function EventDetails() {
               </button>
               <p className="mt-3 text-center text-xs text-gray-500">
                 Your tickets are held for 15 minutes once you click Pay.
+                <br />
+                No refunds unless the event is cancelled or moved. Paying means you accept our{' '}
+                <Link to="/terms" className="underline">Terms</Link>.
               </p>
             </>
           ) : (
