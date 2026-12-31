@@ -1,5 +1,6 @@
 import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom';
 import HowItWorks from './pages/HowItWorks';
+import Privacy from './pages/Privacy';
 import { WHATSAPP_URL } from './contact';
 import Home from './pages/Home';
 import EventDetails from './pages/EventDetails';
@@ -101,6 +102,7 @@ function App() {
 
       <Routes>
         <Route path="/how-it-works" element={<HowItWorks />} />
+        <Route path="/privacy" element={<Privacy />} />
         <Route path="/" element={<Home />} />
         <Route path="/events/:id" element={<EventDetails />} />
         <Route path="/tickets/:orderId" element={<Tickets />} />
@@ -120,6 +122,10 @@ function App() {
         <Route path="/organizer/events/:id" element={<OrganizerEvent />} />
         <Route path="/organizer/events/:id/attendees" element={<OrganizerAttendees />} />
       </Routes>
+
+      <footer className="px-4 pt-10 text-center text-sm text-gray-500">
+        <Link to="/privacy" className="underline hover:text-gray-300">Privacy Policy</Link>
+      </footer>
 
       {/* Help button on every page except the scanner, where it would get in the way. */}
       {!pathname.startsWith('/scan') && (
