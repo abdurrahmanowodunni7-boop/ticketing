@@ -1,4 +1,4 @@
-import { Link, Route, Routes } from 'react-router-dom';
+import { Link, NavLink, Route, Routes } from 'react-router-dom';
 import Home from './pages/Home';
 import EventDetails from './pages/EventDetails';
 import Tickets from './pages/Tickets';
@@ -15,6 +15,39 @@ import OrganizerEvent from './pages/OrganizerEvent';
 import OrganizerAttendees from './pages/OrganizerAttendees';
 import { useAuth } from './auth.jsx';
 
+const ICONS = {
+  explore: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM16 8l-2 6-6 2 2-6z',
+  ticket: 'M3 7h18v3a2 2 0 0 0 0 4v3H3v-3a2 2 0 0 0 0-4zM14 7v10',
+  calendar: 'M4 5h16v16H4zM4 10h16M8 3v4M16 3v4',
+  scan: 'M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M7 12h10',
+  staff: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0',
+  logout: 'M10 4H5v16h5M14 8l4 4-4 4M18 12H9',
+};
+
+function Icon({ name, className }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
+      <path d={ICONS[name]} />
+    </svg>
+  );
+}
+
+// A small word stays under each icon so new visitors know what it does.
+function NavItem({ to, label, icon }) {
+  return (
+    <NavLink
+      to={to}
+      end={to === '/' || to === '/scan'}
+      className={({ isActive }) =>
+        `flex flex-col items-center gap-1 hover:text-purple-400 ${isActive ? 'text-purple-400' : ''}`
+      }
+    >
+      <Icon name={icon} className="h-6 w-6 md:hidden" />
+      <span className="text-[11px] md:text-base">{label}</span>
+    </NavLink>
+  );
+}
+
 function App() {
   const { user, logout } = useAuth();
   const isOrganizer = user && (user.role === 'ORGANIZER' || user.role === 'ADMIN');
@@ -27,19 +60,21 @@ function App() {
           Raymond Ticketing
         </Link>
 
-        <div className="order-last flex w-full justify-center gap-6 md:order-none md:w-auto">
-          <Link to="/" className="hover:text-purple-400">Explore</Link>
-          <Link to="/my-tickets" className="hover:text-purple-400">My Tickets</Link>
-          {isOrganizer && <Link to="/organizer" className="hover:text-purple-400">Organizer</Link>}
-          {canScan && <Link to="/scan" className="hover:text-purple-400">Scan</Link>}
-          {!user && <Link to="/scan/login" className="hover:text-purple-400">Staff login</Link>}
+        {/* Icons on a phone, words on a bigger screen. */}
+        <div className="order-last flex w-full justify-around md:order-none md:w-auto md:gap-6">
+          <NavItem to="/" label="Explore" icon="explore" />
+          <NavItem to="/my-tickets" label="My Tickets" icon="ticket" />
+          {isOrganizer && <NavItem to="/organizer" label="Organizer" icon="calendar" />}
+          {canScan && <NavItem to="/scan" label="Scan" icon="scan" />}
+          {!user && <NavItem to="/scan/login" label="Staff login" icon="staff" />}
         </div>
 
         {user ? (
           <div className="flex items-center gap-2 sm:gap-4">
             <span className="max-w-[8rem] truncate text-sm text-gray-400 sm:max-w-xs">{user.name}</span>
-            <button onClick={logout} className="rounded-lg bg-gray-800 px-3 py-2 hover:bg-gray-700 sm:px-4">
-              Log out
+            <button onClick={logout} aria-label="Log out" title="Log out" className="rounded-lg bg-gray-800 px-3 py-2 hover:bg-gray-700 sm:px-4">
+              <Icon name="logout" className="h-5 w-5 md:hidden" />
+              <span className="hidden md:inline">Log out</span>
             </button>
           </div>
         ) : (
