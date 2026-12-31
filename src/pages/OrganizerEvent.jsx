@@ -130,7 +130,7 @@ export default function OrganizerEvent() {
   if (!event) return <p className="px-8 py-16 text-gray-400">Loading...</p>;
 
   return (
-    <div className="mx-auto max-w-2xl px-8 py-12">
+    <div className="mx-auto max-w-2xl px-4 py-8 sm:px-8 sm:py-12">
       <Link to="/organizer" className="text-sm text-purple-400 hover:underline">← Your events</Link>
       <h2 className="mt-4 text-3xl font-bold">{event.title}</h2>
       <p className="mt-1 text-gray-400">{event.venue} · {formatDate(event.startsAt)}</p>
@@ -143,7 +143,7 @@ export default function OrganizerEvent() {
       <div className="mt-4 space-y-2">
         {event.ticketTypes.length === 0 && <p className="text-gray-500">No ticket types yet.</p>}
         {event.ticketTypes.map((t) => (
-          <div key={t.id} className="flex justify-between rounded-lg border border-gray-800 bg-gray-900 px-4 py-3">
+          <div key={t.id} className="flex justify-between gap-3 rounded-lg border border-gray-800 bg-gray-900 px-4 py-3">
             <span>{t.name} · {formatNaira(t.priceKobo)}</span>
             <span className="text-gray-400">{t.sold}/{t.quantity} sold</span>
           </div>
@@ -153,9 +153,9 @@ export default function OrganizerEvent() {
       <form onSubmit={addTicket} className="mt-4 space-y-3">
         <p className="text-sm text-gray-400">Add a ticket type. Service and payment fees are added on top for the buyer.</p>
         <div className="grid grid-cols-12 gap-2">
-          <input className={`${input} col-span-5`} placeholder="Name (Regular, VIP)" value={tName} onChange={(e) => setTName(e.target.value)} />
-          <input className={`${input} col-span-3`} type="number" min="100" placeholder="Price ₦" value={tPrice} onChange={(e) => setTPrice(e.target.value)} />
-          <input className={`${input} col-span-4`} type="number" min="1" placeholder="How many" value={tQty} onChange={(e) => setTQty(e.target.value)} />
+          <input className={`${input} col-span-12 sm:col-span-5`} placeholder="Name (Regular, VIP)" value={tName} onChange={(e) => setTName(e.target.value)} />
+          <input className={`${input} col-span-6 sm:col-span-3`} type="number" min="100" placeholder="Price ₦" value={tPrice} onChange={(e) => setTPrice(e.target.value)} />
+          <input className={`${input} col-span-6 sm:col-span-4`} type="number" min="1" placeholder="How many" value={tQty} onChange={(e) => setTQty(e.target.value)} />
         </div>
         {ticketError && <p className="text-red-400">{ticketError}</p>}
         <button disabled={busy} className="rounded-lg bg-purple-600 px-5 py-2 font-semibold hover:bg-purple-700 disabled:bg-gray-700">
@@ -165,13 +165,14 @@ export default function OrganizerEvent() {
 
       <h3 className="mt-12 text-2xl font-bold">Door staff</h3>
       <p className="mt-1 text-sm text-gray-400">
-        Staff can scan tickets for this event only. They log in on the Scan page with the email and password you set here.
+        Staff can scan tickets for this event only. Send them the link below, and the email and password you set here.
       </p>
+      <p className="mt-2 break-all rounded-lg bg-gray-900 px-4 py-3 text-sm text-purple-300">{window.location.origin}/scan/login</p>
       <div className="mt-4 space-y-2">
         {staff.length === 0 && <p className="text-gray-500">No staff added yet.</p>}
         {staff.map((s) => (
-          <div key={s.id} className="flex items-center justify-between rounded-lg border border-gray-800 bg-gray-900 px-4 py-3">
-            <span>{s.name} · <span className="text-gray-400">{s.email}</span></span>
+          <div key={s.id} className="flex items-center justify-between gap-3 rounded-lg border border-gray-800 bg-gray-900 px-4 py-3">
+            <span className="min-w-0 break-all">{s.name} · <span className="text-gray-400">{s.email}</span></span>
             <button onClick={() => removeStaff(s.id)} className="text-sm text-gray-400 hover:text-red-400">Remove</button>
           </div>
         ))}
@@ -183,10 +184,11 @@ export default function OrganizerEvent() {
         <input
           className={input}
           type="text"
-          placeholder="Password (8+ characters). Leave empty if they already have a scanner account"
+          placeholder="Password (8+ characters)"
           value={sPassword}
           onChange={(e) => setSPassword(e.target.value)}
         />
+        <p className="text-xs text-gray-500">Leave the password empty if they already have a scanner account.</p>
         {staffError && <p className="text-red-400">{staffError}</p>}
         <button disabled={busy} className="rounded-lg bg-purple-600 px-5 py-2 font-semibold hover:bg-purple-700 disabled:bg-gray-700">
           Add staff

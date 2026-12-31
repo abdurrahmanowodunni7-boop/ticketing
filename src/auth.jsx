@@ -44,7 +44,8 @@ export function AuthProvider({ children }) {
 
   // Old saved logins don't know if the email is verified, so ask the server once.
   useEffect(() => {
-    if (!auth || !auth.token || (auth.user && auth.user.emailVerified === true)) return;
+    // Door staff don't verify an email, so there is nothing to ask for them.
+    if (!auth || !auth.token || (auth.user && (auth.user.emailVerified === true || auth.user.role === 'SCANNER'))) return;
     fetch(`${API_URL}/auth/me`, { headers: { Authorization: `Bearer ${auth.token}` } })
       .then((res) => {
         if (res.status === 401) {

@@ -83,8 +83,8 @@ export default function OrganizerDashboard() {
   if (!events) return <p className="px-8 py-16 text-gray-400">Loading your events...</p>;
 
   return (
-    <div className="mx-auto max-w-3xl px-8 py-12">
-      <div className="flex items-center justify-between">
+    <div className="mx-auto max-w-3xl px-4 py-8 sm:px-8 sm:py-12">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-3xl font-bold">Your events</h2>
         <Link to="/organizer/new" className="rounded-lg bg-purple-600 px-5 py-2 font-semibold hover:bg-purple-700">
           Create event
@@ -114,7 +114,7 @@ export default function OrganizerDashboard() {
           <div key={e.id} className="rounded-xl border border-gray-800 bg-gray-900 p-5">
             <div className="flex items-start justify-between gap-4">
               <div>
-                <p className="text-lg font-semibold">{e.title}</p>
+                <p className="break-words text-lg font-semibold">{e.title}</p>
                 <p className="text-gray-400">{e.venue} · {formatDate(e.startsAt)}</p>
               </div>
               <span className={`rounded-full px-3 py-1 text-xs ${badge[e.status] || badge.DRAFT}`}>{e.status}</span>
@@ -122,7 +122,7 @@ export default function OrganizerDashboard() {
 
             <div className="mt-3 space-y-1 text-sm text-gray-300">
               {e.ticketTypes.map((t) => (
-                <div key={t.id} className="flex justify-between">
+                <div key={t.id} className="flex justify-between gap-3">
                   <span>{t.name} · {formatNaira(t.priceKobo)}</span>
                   <span>{t.sold}/{t.quantity} sold</span>
                 </div>
@@ -130,7 +130,7 @@ export default function OrganizerDashboard() {
               {e.ticketTypes.length === 0 && <p className="text-gray-500">No ticket types yet.</p>}
             </div>
 
-            <div className="mt-4 flex items-center gap-3">
+            <div className="mt-4 flex flex-wrap items-center gap-3">
               <Link to={`/organizer/events/${e.id}`} className="rounded-lg bg-gray-800 px-4 py-2 text-sm font-semibold hover:bg-gray-700">
                 Manage
               </Link>

@@ -99,7 +99,7 @@ export default function OrganizerNewEvent() {
   }
 
   return (
-    <div className="mx-auto max-w-2xl px-8 py-12">
+    <div className="mx-auto max-w-2xl px-4 py-8 sm:px-8 sm:py-12">
       <Link to="/organizer" className="text-sm text-purple-400 hover:underline">← Your events</Link>
       <h2 className="mt-4 text-3xl font-bold">Create an event</h2>
 
@@ -144,13 +144,13 @@ export default function OrganizerNewEvent() {
         {tickets.map((t, i) => (
           <div key={i} className="grid grid-cols-12 items-center gap-2">
             <input
-              className={`${input} col-span-5`}
+              className={`${input} col-span-12 sm:col-span-5`}
               placeholder="Name (Regular, VIP)"
               value={t.name}
               onChange={(e) => updateTicket(i, 'name', e.target.value)}
             />
             <input
-              className={`${input} col-span-3`}
+              className={`${input} col-span-5 sm:col-span-3`}
               type="number"
               min="100"
               placeholder="Price ₦"
@@ -158,7 +158,7 @@ export default function OrganizerNewEvent() {
               onChange={(e) => updateTicket(i, 'price', e.target.value)}
             />
             <input
-              className={`${input} col-span-3`}
+              className={`${input} col-span-6 sm:col-span-3`}
               type="number"
               min="1"
               placeholder="How many"

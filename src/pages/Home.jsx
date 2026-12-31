@@ -20,9 +20,9 @@ export default function Home() {
 
   return (
     <>
-      <section className="px-8 py-20 text-center">
+      <section className="px-4 py-12 text-center sm:px-8 sm:py-20">
         <p className="mb-4 text-purple-400">YOUR NEXT EXPERIENCE STARTS HERE</p>
-        <h2 className="mx-auto max-w-3xl text-5xl font-bold">
+        <h2 className="mx-auto max-w-3xl text-3xl font-bold sm:text-5xl">
           Discover Events. Buy Tickets. Make Memories.
         </h2>
         <p className="mx-auto mt-6 max-w-xl text-gray-400">
@@ -37,7 +37,7 @@ export default function Home() {
         </a>
       </section>
 
-      <section id="events" className="mx-auto max-w-5xl px-8 pb-24">
+      <section id="events" className="mx-auto max-w-5xl px-4 pb-24 sm:px-8">
         <h3 className="mb-6 text-2xl font-bold">Upcoming events</h3>
 
         {loading && <p className="text-gray-400">Loading events...</p>}

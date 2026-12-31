@@ -109,7 +109,7 @@ export default function Scanner() {
 
   useEffect(() => () => { stopCamera(); }, []);
 
-  if (!token) return <Navigate to="/login" state={{ from: '/scan' }} replace />;
+  if (!token) return <Navigate to="/scan/login" replace />;
 
   const good = result?.ok;
   return (

@@ -103,7 +103,7 @@ export default function OrganizerAttendees() {
   const stat = 'rounded-xl border border-gray-800 bg-gray-900 p-4';
 
   return (
-    <div className="mx-auto max-w-4xl px-8 py-12">
+    <div className="mx-auto max-w-4xl px-4 py-8 sm:px-8 sm:py-12">
       <Link to={`/organizer/events/${id}`} className="text-sm text-purple-400 hover:underline">← Manage event</Link>
       <h2 className="mt-4 text-3xl font-bold">{summary.event.title}</h2>
       <p className="mt-1 text-gray-400">{summary.event.venue} · {formatDate(summary.event.startsAt)}</p>
@@ -139,7 +139,7 @@ export default function OrganizerAttendees() {
 
       <form
         onSubmit={(e) => { e.preventDefault(); setApplied(search.trim()); }}
-        className="mt-4 flex gap-2"
+        className="mt-4 flex flex-wrap gap-2"
       >
         <input className={input} placeholder="Search by name or email" value={search} onChange={(e) => setSearch(e.target.value)} />
         <button className="rounded-lg bg-purple-600 px-5 font-semibold hover:bg-purple-700">Search</button>
@@ -166,7 +166,7 @@ export default function OrganizerAttendees() {
           <div key={t.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-gray-800 bg-gray-900 px-4 py-3">
             <div>
               <p className="font-semibold">{t.name} <span className="font-normal text-gray-400">· {t.type}</span></p>
-              <p className="text-sm text-gray-400">{t.email}</p>
+              <p className="break-all text-sm text-gray-400">{t.email}</p>
               <p className="text-xs text-gray-500">
                 Bought {t.boughtAt ? formatDate(t.boughtAt) : '—'}
                 {t.enteredAt ? ` · Entered ${formatDate(t.enteredAt)}` : ''}

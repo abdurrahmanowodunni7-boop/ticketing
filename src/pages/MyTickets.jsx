@@ -29,7 +29,7 @@ export default function MyTickets() {
   if (!orders) return <p className="px-8 py-16 text-gray-400">Loading your tickets...</p>;
 
   return (
-    <div className="mx-auto max-w-3xl px-8 py-12">
+    <div className="mx-auto max-w-3xl px-4 py-8 sm:px-8 sm:py-12">
       <h2 className="text-3xl font-bold">My tickets</h2>
       {orders.length === 0 && (
         <p className="mt-6 text-gray-400">

@@ -22,37 +22,38 @@ function App() {
 
   return (
     <div className="min-h-screen bg-gray-950 text-white">
-      <nav className="flex flex-wrap items-center justify-between gap-3 px-8 py-5">
-        <Link to="/" className="text-2xl font-bold text-purple-400">
+      <nav className="flex flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-8 sm:py-5">
+        <Link to="/" className="text-lg font-bold text-purple-400 sm:text-2xl">
           Raymond Ticketing
         </Link>
 
-        <div className="flex gap-6">
+        <div className="order-last flex w-full justify-center gap-6 md:order-none md:w-auto">
           <Link to="/" className="hover:text-purple-400">Explore</Link>
           <Link to="/my-tickets" className="hover:text-purple-400">My Tickets</Link>
           {isOrganizer && <Link to="/organizer" className="hover:text-purple-400">Organizer</Link>}
           {canScan && <Link to="/scan" className="hover:text-purple-400">Scan</Link>}
+          {!user && <Link to="/scan/login" className="hover:text-purple-400">Staff login</Link>}
         </div>
 
         {user ? (
-          <div className="flex items-center gap-4">
-            <span className="text-sm text-gray-400">{user.name}</span>
-            <button onClick={logout} className="rounded-lg bg-gray-800 px-4 py-2 hover:bg-gray-700">
+          <div className="flex items-center gap-2 sm:gap-4">
+            <span className="max-w-[8rem] truncate text-sm text-gray-400 sm:max-w-xs">{user.name}</span>
+            <button onClick={logout} className="rounded-lg bg-gray-800 px-3 py-2 hover:bg-gray-700 sm:px-4">
               Log out
             </button>
           </div>
         ) : (
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3">
             <Link to="/login" className="hover:text-purple-400">Log in</Link>
-            <Link to="/signup" className="rounded-lg bg-purple-600 px-5 py-2 hover:bg-purple-700">
+            <Link to="/signup" className="rounded-lg bg-purple-600 px-3 py-2 hover:bg-purple-700 sm:px-5">
               Sign up
             </Link>
           </div>
         )}
       </nav>
 
-      {user && user.emailVerified === false && (
-        <div className="bg-yellow-950 px-8 py-2 text-center text-sm text-yellow-200">
+      {user && user.role !== 'SCANNER' && user.emailVerified === false && (
+        <div className="bg-yellow-950 px-4 py-2 sm:px-8 text-center text-sm text-yellow-200">
           Verify your email to buy tickets.{' '}
           <Link to="/verify-email" className="font-semibold underline">Enter your code</Link>
         </div>
@@ -64,6 +65,7 @@ function App() {
         <Route path="/tickets/:orderId" element={<Tickets />} />
         <Route path="/my-tickets" element={<MyTickets />} />
         <Route path="/scan" element={<Scanner />} />
+        <Route path="/scan/login" element={<Auth mode="login" staff />} />
         <Route path="/payment/callback" element={<PaymentCallback />} />
         <Route path="/login" element={<Auth mode="login" />} />
         <Route path="/signup" element={<Auth mode="signup" />} />

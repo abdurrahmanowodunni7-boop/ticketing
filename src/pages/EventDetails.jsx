@@ -106,10 +106,10 @@ export default function EventDetails() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl px-8 py-12">
+    <div className="mx-auto max-w-3xl px-4 py-8 sm:px-8 sm:py-12">
       <Link to="/" className="text-sm text-purple-400 hover:underline">← All events</Link>
 
-      <h2 className="mt-4 text-4xl font-bold">{event.title}</h2>
+      <h2 className="mt-4 break-words text-3xl font-bold sm:text-4xl">{event.title}</h2>
       <p className="mt-2 text-purple-400">{formatDate(event.startsAt)}</p>
       <p className="text-gray-400">{event.venue}</p>
       {event.description && <p className="mt-6 text-gray-300">{event.description}</p>}
@@ -119,14 +119,14 @@ export default function EventDetails() {
         {event.ticketTypes.map((t) => {
           const max = Math.min(10, t.remaining);
           return (
-            <div key={t.id} className="flex items-center justify-between rounded-xl border border-gray-800 bg-gray-900 p-5">
+            <div key={t.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gray-800 bg-gray-900 p-4 sm:p-5">
               <div>
                 <p className="text-lg font-semibold">{t.name}</p>
                 <p className="text-sm text-gray-400">
                   {t.remaining > 0 ? `${t.remaining} left` : 'Sold out'}
                 </p>
               </div>
-              <div className="flex items-center gap-4">
+              <div className="ml-auto flex items-center gap-4">
                 <p className="text-xl font-bold">{formatNaira(t.priceKobo)}</p>
                 <div className="flex items-center gap-3">
                   <button
@@ -152,7 +152,7 @@ export default function EventDetails() {
       </div>
 
       {totalQty > 0 && (
-        <div className="mt-8 rounded-xl border border-gray-800 bg-gray-900 p-6">
+        <div className="mt-8 rounded-xl border border-gray-800 bg-gray-900 p-4 sm:p-6">
           {quote && (
             <div className="space-y-2 text-gray-300">
               <div className="flex justify-between"><span>Tickets ({totalQty})</span><span>{formatNaira(quote.subtotalKobo)}</span></div>
@@ -167,7 +167,7 @@ export default function EventDetails() {
           {user ? (
             <>
               <p className="mt-4 text-sm text-gray-400">
-                Tickets will be sent to <span className="text-white">{user.email}</span>
+                Tickets will be sent to <span className="break-all text-white">{user.email}</span>
               </p>
               {payError && <p className="mt-4 text-red-400">{payError}</p>}
                             {user.emailVerified === false && (

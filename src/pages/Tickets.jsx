@@ -64,7 +64,7 @@ export default function Tickets() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl px-8 py-12">
+    <div className="mx-auto max-w-3xl px-4 py-8 sm:px-8 sm:py-12">
       <Link to="/my-tickets" className="text-sm text-purple-400 hover:underline">← My tickets</Link>
       <h2 className="mt-4 text-3xl font-bold">Your tickets</h2>
       <p className="mt-2 text-gray-400">

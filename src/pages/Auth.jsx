@@ -2,13 +2,13 @@ import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth.jsx';
 
-export default function Auth({ mode, role }) {
+export default function Auth({ mode, role, staff }) {
   const isSignup = mode === 'signup';
   const isOrganizer = role === 'ORGANIZER';
   const { login, signup } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const next = (location.state && location.state.from) || (isOrganizer ? '/organizer' : '/');
+  const next = (location.state && location.state.from) || (isOrganizer ? '/organizer' : staff ? '/scan' : '/');
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -37,10 +37,15 @@ export default function Auth({ mode, role }) {
   const input = 'w-full rounded-lg border border-gray-700 bg-gray-900 px-4 py-3';
 
   return (
-    <div className="mx-auto max-w-sm px-8 py-16">
+    <div className="mx-auto max-w-sm px-4 py-10 sm:px-8 sm:py-16">
       <h2 className="text-3xl font-bold">
-        {isSignup ? (isOrganizer ? 'Create an organizer account' : 'Create your account') : 'Welcome back'}
+        {isSignup ? (isOrganizer ? 'Create an organizer account' : 'Create your account') : staff ? 'Door staff login' : 'Welcome back'}
       </h2>
+      {staff && (
+        <p className="mt-2 text-sm text-gray-400">
+          For people scanning tickets at the door. Use the email and password your event organizer gave you.
+        </p>
+      )}
       {isOrganizer && (
         <p className="mt-2 text-sm text-gray-400">
           For people who sell tickets to their events. Use a different email from any customer account.
@@ -71,7 +76,7 @@ export default function Auth({ mode, role }) {
           {busy ? 'Please wait...' : isSignup ? 'Sign up' : 'Log in'}
         </button>
       </form>
-      <p className="mt-6 text-gray-400">
+      {!staff && <p className="mt-6 text-gray-400">
         {isSignup ? 'Already have an account? ' : 'New here? '}
         <Link
           to={isSignup ? '/login' : '/signup'}
@@ -80,8 +85,8 @@ export default function Auth({ mode, role }) {
         >
           {isSignup ? 'Log in' : 'Create an account'}
         </Link>
-      </p>
-      {!isOrganizer && (
+      </p>}
+      {!isOrganizer && !staff && (
         <p className="mt-3 text-sm text-gray-500">
           Selling tickets?{' '}
           <Link to="/organizer/signup" className="text-purple-400 hover:underline">

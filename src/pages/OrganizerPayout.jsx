@@ -79,7 +79,7 @@ export default function OrganizerPayout() {
   const shown = banks.filter((b) => b.name.toLowerCase().includes(search.trim().toLowerCase()));
 
   return (
-    <div className="mx-auto max-w-lg px-8 py-12">
+    <div className="mx-auto max-w-lg px-4 py-8 sm:px-8 sm:py-12">
       <Link to="/organizer" className="text-sm text-purple-400 hover:underline">← Your events</Link>
       <h2 className="mt-4 text-3xl font-bold">Payout account</h2>
 
