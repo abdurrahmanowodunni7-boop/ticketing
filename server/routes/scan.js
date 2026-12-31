@@ -20,6 +20,7 @@ function hashToken(token) {
 
 // Can this user scan at this event?
 async function canScan(user, event) {
+  if (user.eventId && user.eventId !== event.id) return false;
   if (user.role === 'ADMIN') return true;
   if (user.role === 'ORGANIZER') return event.organizerId === user.id;
   if (user.role === 'SCANNER') {
@@ -45,7 +46,10 @@ router.get('/events', requireAuth, requireRole('SCANNER', 'ORGANIZER', 'ADMIN'),
     });
   } else {
     events = await prisma.event.findMany({
-      where: { scannerAssignments: { some: { scannerId: req.user.id } } },
+      where: {
+        ...(req.user.eventId ? { id: req.user.eventId } : {}),
+        scannerAssignments: { some: { scannerId: req.user.id } },
+      },
       select,
       orderBy: { startsAt: 'desc' },
     });

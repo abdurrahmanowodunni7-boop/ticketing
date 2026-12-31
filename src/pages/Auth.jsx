@@ -43,7 +43,7 @@ export default function Auth({ mode, role, staff }) {
       </h2>
       {staff && (
         <p className="mt-2 text-sm text-gray-400">
-          For people scanning tickets at the door. Use the email and password your event organizer gave you.
+          For people scanning tickets at the door. Open the personal link your organizer sent you, or log in below if they gave you an email and password.
         </p>
       )}
       {isOrganizer && (

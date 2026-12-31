@@ -1,8 +1,10 @@
+const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
 const express = require('express');
 const { z } = require('zod');
 const prisma = require('../lib/prisma');
 const { requireAuth, requireRole } = require('../middleware/auth');
+const { makeStaffLink } = require('../lib/stafflink');
 
 const router = express.Router();
 router.use(requireAuth, requireRole('ORGANIZER', 'ADMIN'));
@@ -20,32 +22,54 @@ async function ownedEvent(req, res, eventId) {
   return event;
 }
 
+const blank = (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v);
 const createSchema = z.object({
   eventId: z.string().min(1),
   name: z.string().trim().min(2).max(100),
-  email: z.string().trim().toLowerCase().email(),
-  password: z.string().min(8).max(100).optional(),
+  // Email and password are only needed for staff who want to type a login.
+  email: z.preprocess(blank, z.string().trim().toLowerCase().email().optional()),
+  password: z.preprocess(blank, z.string().min(8).max(100).optional()),
 });
 
-// Create a scanner login (or reuse an existing scanner) and assign it to an event.
+// Staff without an email get a placeholder one, which is never shown or emailed.
+const PLACEHOLDER = '@staff.invalid';
+const shownEmail = (email) => (email.endsWith(PLACEHOLDER) ? null : email);
+
+// Add a door staff member (or reuse an existing scanner) and assign them to an event.
 router.post('/', async (req, res) => {
   const parsed = createSchema.safeParse(req.body);
   if (!parsed.success) {
-    return res.status(400).json({ error: 'Invalid input', details: parsed.error.issues });
+    return res.status(400).json({ error: 'Enter a name. A password needs at least 8 characters.' });
   }
   const { eventId, name, email, password } = parsed.data;
+  if (password && !email) return res.status(400).json({ error: 'Add an email for that password' });
   const event = await ownedEvent(req, res, eventId);
   if (!event) return;
 
-  let user = await prisma.user.findUnique({ where: { email } });
+  let user = email ? await prisma.user.findUnique({ where: { email } }) : null;
   if (user && user.role !== 'SCANNER') {
-    return res.status(409).json({ error: 'That email belongs to a non-scanner account' });
+    return res.status(409).json({ error: 'That email already has an account on this site. Use another email, or leave it empty.' });
   }
+
   if (!user) {
-    if (!password) return res.status(400).json({ error: 'A password is required for a new scanner' });
+    if (email && !password) return res.status(400).json({ error: 'Add a password for that email' });
     user = await prisma.user.create({
-      data: { name, email, passwordHash: await bcrypt.hash(password, 12), role: 'SCANNER' },
+      data: {
+        name,
+        email: email || `${crypto.randomUUID()}${PLACEHOLDER}`,
+        passwordHash: await bcrypt.hash(password || crypto.randomBytes(32).toString('hex'), 12),
+        role: 'SCANNER',
+      },
     });
+  } else if (password) {
+    // Only change the password if this person works for nobody else.
+    const elsewhere = await prisma.scannerAssignment.count({
+      where: { scannerId: user.id, event: { organizerId: { not: event.organizerId } } },
+    });
+    if (elsewhere) {
+      return res.status(409).json({ error: 'That staff member also works for another organizer. Leave the password empty.' });
+    }
+    await prisma.user.update({ where: { id: user.id }, data: { passwordHash: await bcrypt.hash(password, 12) } });
   }
 
   await prisma.scannerAssignment.upsert({
@@ -53,10 +77,10 @@ router.post('/', async (req, res) => {
     update: {},
     create: { eventId, scannerId: user.id },
   });
-  res.status(201).json({ scanner: { id: user.id, name: user.name, email: user.email }, eventId });
+  res.status(201).json({ scanner: { id: user.id, name: user.name, email: shownEmail(user.email) }, eventId });
 });
 
-// List scanners assigned to one of your events.
+// List the staff on one of your events, each with their personal scan link.
 router.get('/', async (req, res) => {
   const eventId = String(req.query.eventId || '');
   if (!eventId) return res.status(400).json({ error: 'eventId is required' });
@@ -67,7 +91,14 @@ router.get('/', async (req, res) => {
     where: { eventId },
     include: { scanner: { select: { id: true, name: true, email: true } } },
   });
-  res.json({ scanners: rows.map((r) => r.scanner) });
+  res.json({
+    scanners: rows.map((r) => ({
+      id: r.scanner.id,
+      name: r.scanner.name,
+      email: shownEmail(r.scanner.email),
+      linkToken: makeStaffLink(r.id, event.startsAt),
+    })),
+  });
 });
 
 // Remove a scanner from an event.

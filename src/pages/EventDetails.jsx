@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { API_URL, formatDate, formatNaira } from '../api';
 import { useAuth } from '../auth.jsx';
+import { bannerUrl } from '../image';
 
 export default function EventDetails() {
   const { id } = useParams();
@@ -108,6 +109,10 @@ export default function EventDetails() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-8 sm:px-8 sm:py-12">
       <Link to="/" className="text-sm text-purple-400 hover:underline">← All events</Link>
+
+      {event.imageVersion && (
+        <img src={bannerUrl(event.id, event.imageVersion)} alt={`${event.title} flyer`} className="mt-4 max-h-[32rem] w-full rounded-xl bg-gray-900 object-contain" />
+      )}
 
       <h2 className="mt-4 break-words text-3xl font-bold sm:text-4xl">{event.title}</h2>
       <p className="mt-2 text-purple-400">{formatDate(event.startsAt)}</p>

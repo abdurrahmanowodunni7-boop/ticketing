@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { API_URL } from '../api';
 import { useAuth } from '../auth.jsx';
+import { uploadBanner } from '../image';
 
 const input = 'w-full rounded-lg border border-gray-700 bg-gray-900 px-4 py-3';
 
@@ -15,6 +16,7 @@ export default function OrganizerNewEvent() {
   const [time, setTime] = useState('');
   const [description, setDescription] = useState('');
   const [reentry, setReentry] = useState(false);
+  const [banner, setBanner] = useState(null);
   const [tickets, setTickets] = useState([{ name: '', price: '', quantity: '' }]);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -82,6 +84,15 @@ export default function OrganizerNewEvent() {
         await call(`/events/${createdId.current}/ticket-types`, parsed[i]);
         createdTypes.current = i + 1;
       }
+      if (banner) {
+        try {
+          await uploadBanner(createdId.current, banner, token);
+        } catch (err) {
+          // The event is saved. The picture can be added from the Manage page.
+          navigate(`/organizer/events/${createdId.current}`, { replace: true, state: { bannerError: err.message } });
+          return;
+        }
+      }
       navigate('/organizer', { replace: true });
     } catch (err) {
       setError(
@@ -125,6 +136,17 @@ export default function OrganizerNewEvent() {
           value={description}
           onChange={(e) => setDescription(e.target.value)}
         />
+
+        <div>
+          <label htmlFor="event-banner" className="mb-1 block font-semibold">Party flyer or banner (optional)</label>
+          <input
+            id="event-banner"
+            className={input}
+            type="file"
+            accept="image/*"
+            onChange={(e) => setBanner(e.target.files[0] || null)}
+          />
+        </div>
 
         <label className="flex items-center gap-3">
           <input

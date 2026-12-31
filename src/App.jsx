@@ -8,6 +8,7 @@ import Auth from './pages/Auth';
 import MyTickets from './pages/MyTickets';
 import VerifyEmail from './pages/VerifyEmail';
 import ForgotPassword from './pages/ForgotPassword';
+import StaffLink from './pages/StaffLink';
 import OrganizerDashboard from './pages/OrganizerDashboard';
 import OrganizerNewEvent from './pages/OrganizerNewEvent';
 import OrganizerPayout from './pages/OrganizerPayout';
@@ -62,8 +63,9 @@ function App() {
 
         {/* Icons on a phone, words on a bigger screen. */}
         <div className="order-last flex w-full justify-around md:order-none md:w-auto md:gap-6">
-          <NavItem to="/" label="Explore" icon="explore" />
-          <NavItem to="/my-tickets" label="My Tickets" icon="ticket" />
+          {/* Door staff only scan. */}
+          {user?.role !== 'SCANNER' && <NavItem to="/" label="Explore" icon="explore" />}
+          {user?.role !== 'SCANNER' && <NavItem to="/my-tickets" label="My Tickets" icon="ticket" />}
           {isOrganizer && <NavItem to="/organizer" label="Organizer" icon="calendar" />}
           {canScan && <NavItem to="/scan" label="Scan" icon="scan" />}
           {!user && <NavItem to="/scan/login" label="Staff login" icon="staff" />}
@@ -101,6 +103,7 @@ function App() {
         <Route path="/my-tickets" element={<MyTickets />} />
         <Route path="/scan" element={<Scanner />} />
         <Route path="/scan/login" element={<Auth mode="login" staff />} />
+        <Route path="/scan/link" element={<StaffLink />} />
         <Route path="/payment/callback" element={<PaymentCallback />} />
         <Route path="/login" element={<Auth mode="login" />} />
         <Route path="/signup" element={<Auth mode="signup" />} />

@@ -5,6 +5,7 @@ const { z } = require('zod');
 const prisma = require('../lib/prisma');
 const { requireAuth } = require('../middleware/auth');
 const { issueCode, checkCode, sendCodeEmail } = require('../lib/codes');
+const { readStaffLink } = require('../lib/stafflink');
 
 const router = express.Router();
 
@@ -95,6 +96,22 @@ router.post('/login', async (req, res) => {
   }
 
   res.json({ user: publicUser(user), token: signToken(user) });
+});
+
+// Door staff open their personal link and are logged in, for that one event only.
+router.post('/staff-link', async (req, res) => {
+  const id = readStaffLink(req.body && req.body.token);
+  const assignment = id
+    ? await prisma.scannerAssignment.findUnique({ where: { id }, include: { scanner: true } })
+    : null;
+  if (!assignment || assignment.scanner.role !== 'SCANNER') {
+    return res.status(401).json({ error: 'This link no longer works. Ask your organizer for a new one.' });
+  }
+  const token = jwt.sign({ role: 'SCANNER', evt: assignment.eventId }, process.env.JWT_SECRET, {
+    subject: assignment.scannerId,
+    expiresIn: process.env.JWT_EXPIRES_IN || '7d',
+  });
+  res.json({ user: publicUser(assignment.scanner), token });
 });
 
 router.get('/me', requireAuth, async (req, res) => {

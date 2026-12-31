@@ -96,9 +96,19 @@ model Event {
   tickets            Ticket[]
   scannerAssignments ScannerAssignment[]
   scanLogs           ScanLog[]
+  image              EventImage?
 
   @@index([organizerId])
   @@index([status, startsAt])
+}
+
+// Kept in its own table so loading events never loads the picture itself.
+model EventImage {
+  eventId   String   @id
+  data      Bytes
+  updatedAt DateTime @updatedAt
+
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
 }
 
 model TicketType {

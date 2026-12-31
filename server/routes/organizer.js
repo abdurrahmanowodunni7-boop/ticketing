@@ -23,7 +23,7 @@ router.get('/events', async (req, res) => {
   const events = await prisma.event.findMany({
     where: req.user.role === 'ADMIN' ? {} : { organizerId: req.user.id },
     orderBy: { createdAt: 'desc' },
-    include: { ticketTypes: { orderBy: { priceKobo: 'asc' } } },
+    include: { ticketTypes: { orderBy: { priceKobo: 'asc' } }, image: { select: { updatedAt: true } } },
   });
 
   const rows = await prisma.ticket.groupBy({
@@ -40,6 +40,7 @@ router.get('/events', async (req, res) => {
       venue: e.venue,
       startsAt: e.startsAt,
       status: e.status,
+      imageVersion: e.image ? e.image.updatedAt.getTime() : null,
       ticketTypes: e.ticketTypes.map((t) => ({
         id: t.id,
         name: t.name,

@@ -5,7 +5,7 @@ import { API_URL } from '../api';
 import { useAuth } from '../auth.jsx';
 
 export default function Scanner() {
-  const { token, logout } = useAuth();
+  const { user, token, logout } = useAuth();
 
   const [events, setEvents] = useState([]);
   const [eventId, setEventId] = useState('');
@@ -116,9 +116,11 @@ export default function Scanner() {
     <div className="mx-auto max-w-md px-6 py-8">
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-2xl font-bold">Scanner</h2>
-        <Link to="/scan/login" className="rounded-lg border border-purple-500 px-4 py-2 text-sm font-semibold text-purple-300 hover:bg-gray-900">
-          Staff login
-        </Link>
+        {user?.role !== 'SCANNER' && (
+          <Link to="/scan/login" className="rounded-lg border border-purple-500 px-4 py-2 text-sm font-semibold text-purple-300 hover:bg-gray-900">
+            Staff login
+          </Link>
+        )}
       </div>
 
       {loadError && <p className="mt-4 text-red-400">{loadError}</p>}

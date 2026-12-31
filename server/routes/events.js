@@ -46,15 +46,18 @@ router.get('/', async (req, res) => {
     select: {
       id: true, title: true, venue: true, startsAt: true, endsAt: true,
       description: true, reentryEnabled: true,
+      image: { select: { updatedAt: true } },
     },
   });
-  res.json({ events });
+  res.json({
+    events: events.map(({ image, ...e }) => ({ ...e, imageVersion: image ? image.updatedAt.getTime() : null })),
+  });
 });
 
 router.get('/:id', async (req, res) => {
   const event = await prisma.event.findUnique({
     where: { id: req.params.id },
-    include: { ticketTypes: { orderBy: { priceKobo: 'asc' } } },
+    include: { ticketTypes: { orderBy: { priceKobo: 'asc' } }, image: { select: { updatedAt: true } } },
   });
   if (!event || event.status !== 'PUBLISHED') {
     return res.status(404).json({ error: 'Event not found' });
@@ -77,8 +80,22 @@ router.get('/:id', async (req, res) => {
     saleEnds: t.saleEnds,
   }));
 
-  const { organizerId, ...publicEvent } = event;
-  res.json({ event: { ...publicEvent, ticketTypes } });
+  const { organizerId, image, ...publicEvent } = event;
+  const imageVersion = image ? image.updatedAt.getTime() : null;
+  res.json({ event: { ...publicEvent, imageVersion, ticketTypes } });
+});
+
+// The event's banner. The website is on another address, so browsers must be told it may show this.
+router.get('/:id/image', async (req, res) => {
+  const image = await prisma.eventImage.findUnique({ where: { eventId: req.params.id } });
+  if (!image) return res.status(404).json({ error: 'No picture' });
+  res.set({
+    'Content-Type': 'image/jpeg',
+    'Cross-Origin-Resource-Policy': 'cross-origin',
+    // The address changes when the picture does, so it is safe to keep for long.
+    'Cache-Control': 'public, max-age=31536000',
+  });
+  res.send(Buffer.from(image.data));
 });
 
 // ---------- Organizer ----------
@@ -116,6 +133,30 @@ router.patch('/:id', requireAuth, requireRole('ORGANIZER', 'ADMIN'), async (req,
   });
   res.json({ event });
 });
+
+// The website shrinks the picture and sends it as a JPEG.
+router.put(
+  '/:id/image',
+  requireAuth,
+  requireRole('ORGANIZER', 'ADMIN'),
+  express.raw({ type: 'image/jpeg', limit: '1mb' }),
+  async (req, res) => {
+    const existing = await loadOwnedEvent(req, res);
+    if (!existing) return;
+
+    const data = req.body;
+    if (!Buffer.isBuffer(data) || data.length < 4 || data[0] !== 0xff || data[1] !== 0xd8 || data[2] !== 0xff) {
+      return res.status(400).json({ error: 'That file is not a picture we can use' });
+    }
+    const image = await prisma.eventImage.upsert({
+      where: { eventId: existing.id },
+      update: { data },
+      create: { eventId: existing.id, data },
+      select: { updatedAt: true },
+    });
+    res.json({ imageVersion: image.updatedAt.getTime() });
+  }
+);
 
 router.post('/:id/publish', requireAuth, requireRole('ORGANIZER', 'ADMIN'), async (req, res) => {
   const existing = await loadOwnedEvent(req, res);

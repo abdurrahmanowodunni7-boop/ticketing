@@ -1,8 +1,15 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { API_URL, formatDate } from '../api';
+import { useAuth } from '../auth.jsx';
+import { bannerUrl } from '../image';
 
 export default function Home() {
+  const { user } = useAuth();
+  // Visitors sign up as organizers first. Organizers go straight to the form.
+  const createLink = !user
+    ? '/organizer/signup'
+    : user.role === 'ORGANIZER' || user.role === 'ADMIN' ? '/organizer/new' : '/organizer';
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -29,12 +36,16 @@ export default function Home() {
           Find the hottest parties and events around you. Secure your ticket and
           get ready for an unforgettable experience.
         </p>
-        <a
-          href="#events"
-          className="mt-8 inline-block rounded-lg bg-purple-600 px-8 py-3 font-semibold hover:bg-purple-700"
-        >
-          Explore Events
-        </a>
+        <div className="mt-8 flex flex-wrap justify-center gap-3">
+          <a href="#events" className="rounded-lg bg-purple-600 px-8 py-3 font-semibold hover:bg-purple-700">
+            Explore Events
+          </a>
+          {(!user || user.role !== 'SCANNER') && (
+            <Link to={createLink} className="rounded-lg border border-purple-500 px-8 py-3 font-semibold text-purple-300 hover:bg-gray-900">
+              Create Event
+            </Link>
+          )}
+        </div>
       </section>
 
       <section id="events" className="mx-auto max-w-5xl px-4 pb-24 sm:px-8">
@@ -53,6 +64,9 @@ export default function Home() {
               to={`/events/${event.id}`}
               className="rounded-xl border border-gray-800 bg-gray-900 p-6 transition hover:border-purple-500"
             >
+              {event.imageVersion && (
+                <img src={bannerUrl(event.id, event.imageVersion)} alt="" className="mb-4 aspect-video w-full rounded-lg object-cover" />
+              )}
               <p className="text-sm text-purple-400">{formatDate(event.startsAt)}</p>
               <h4 className="mt-2 text-xl font-semibold">{event.title}</h4>
               <p className="mt-1 text-gray-400">{event.venue}</p>

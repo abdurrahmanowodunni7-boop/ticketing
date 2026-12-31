@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Link, Navigate, useParams } from 'react-router-dom';
+import { Link, Navigate, useLocation, useParams } from 'react-router-dom';
 import { API_URL, formatDate, formatNaira } from '../api';
 import { useAuth } from '../auth.jsx';
+import { bannerUrl, uploadBanner } from '../image';
 
 const input = 'w-full rounded-lg border border-gray-700 bg-gray-900 px-4 py-3';
 
@@ -23,6 +24,35 @@ export default function OrganizerEvent() {
   const [sPassword, setSPassword] = useState('');
   const [staffError, setStaffError] = useState('');
   const [busy, setBusy] = useState(false);
+  const location = useLocation();
+  const [bannerError, setBannerError] = useState(location.state?.bannerError || '');
+  const [uploading, setUploading] = useState(false);
+  const [copied, setCopied] = useState('');
+
+  async function changeBanner(e) {
+    const file = e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    setBannerError('');
+    setUploading(true);
+    try {
+      await uploadBanner(id, file, token);
+      await load();
+    } catch (err) {
+      setBannerError(err.message);
+    }
+    setUploading(false);
+  }
+
+  async function copyLink(person) {
+    const link = `${window.location.origin}/scan/link#${person.linkToken}`;
+    try {
+      await navigator.clipboard.writeText(link);
+      setCopied(person.id);
+    } catch {
+      window.prompt('Copy this link and send it to your staff:', link);
+    }
+  }
 
   async function api(path, options = {}) {
     const res = await fetch(`${API_URL}${path}`, {
@@ -91,7 +121,7 @@ export default function OrganizerEvent() {
     e.preventDefault();
     setStaffError('');
     if (sName.trim().length < 2) return setStaffError('Enter the staff member\'s name.');
-    if (!/^\S+@\S+\.\S+$/.test(sEmail.trim())) return setStaffError('Enter a valid email.');
+    if (sEmail.trim() && !/^\S+@\S+\.\S+$/.test(sEmail.trim())) return setStaffError('Enter a valid email, or leave it empty.');
     if (sPassword && sPassword.length < 8) return setStaffError('The password needs at least 8 characters.');
     setBusy(true);
     try {
@@ -139,6 +169,16 @@ export default function OrganizerEvent() {
         Sales and attendees
       </Link>
 
+      <h3 className="mt-10 text-2xl font-bold">Flyer or banner</h3>
+      {event.imageVersion && (
+        <img src={bannerUrl(id, event.imageVersion)} alt="Event flyer" className="mt-3 max-h-72 rounded-xl object-contain" />
+      )}
+      <label className="mt-3 inline-block cursor-pointer rounded-lg bg-gray-800 px-4 py-2 text-sm font-semibold hover:bg-gray-700">
+        {uploading ? 'Uploading...' : event.imageVersion ? 'Change picture' : 'Add picture'}
+        <input type="file" accept="image/*" onChange={changeBanner} disabled={uploading} className="hidden" />
+      </label>
+      {bannerError && <p className="mt-2 text-red-400">{bannerError}</p>}
+
       <h3 className="mt-10 text-2xl font-bold">Tickets</h3>
       <div className="mt-4 space-y-2">
         {event.ticketTypes.length === 0 && <p className="text-gray-500">No ticket types yet.</p>}
@@ -165,30 +205,35 @@ export default function OrganizerEvent() {
 
       <h3 className="mt-12 text-2xl font-bold">Door staff</h3>
       <p className="mt-1 text-sm text-gray-400">
-        Staff can scan tickets for this event only. Send them the link below, and the email and password you set here.
+        Add a name, then send that person their own link. Opening it logs them in to scan this event only.
+        Anyone with the link can scan, so send it privately. Remove the person to stop their link.
       </p>
-      <p className="mt-2 break-all rounded-lg bg-gray-900 px-4 py-3 text-sm text-purple-300">{window.location.origin}/scan/login</p>
       <div className="mt-4 space-y-2">
         {staff.length === 0 && <p className="text-gray-500">No staff added yet.</p>}
         {staff.map((s) => (
           <div key={s.id} className="flex items-center justify-between gap-3 rounded-lg border border-gray-800 bg-gray-900 px-4 py-3">
-            <span className="min-w-0 break-all">{s.name} · <span className="text-gray-400">{s.email}</span></span>
-            <button onClick={() => removeStaff(s.id)} className="text-sm text-gray-400 hover:text-red-400">Remove</button>
+            <span className="min-w-0 break-all">{s.name}{s.email && <span className="text-gray-400"> · {s.email}</span>}</span>
+            <span className="flex shrink-0 items-center gap-3">
+              <button onClick={() => copyLink(s)} className="rounded-lg bg-purple-600 px-3 py-2 text-sm font-semibold hover:bg-purple-700">
+                {copied === s.id ? 'Copied' : 'Copy link'}
+              </button>
+              <button onClick={() => removeStaff(s.id)} className="text-sm text-gray-400 hover:text-red-400">Remove</button>
+            </span>
           </div>
         ))}
       </div>
 
       <form onSubmit={addStaff} className="mt-4 space-y-3">
         <input className={input} placeholder="Name" value={sName} onChange={(e) => setSName(e.target.value)} />
-        <input className={input} type="email" placeholder="Email" value={sEmail} onChange={(e) => setSEmail(e.target.value)} />
+        <input className={input} type="email" placeholder="Email (optional)" value={sEmail} onChange={(e) => setSEmail(e.target.value)} />
         <input
           className={input}
           type="text"
-          placeholder="Password (8+ characters)"
+          placeholder="Password (optional, 8+ characters)"
           value={sPassword}
           onChange={(e) => setSPassword(e.target.value)}
         />
-        <p className="text-xs text-gray-500">Leave the password empty if they already have a scanner account.</p>
+        <p className="text-xs text-gray-500">Email and password are only for staff who want to type a login. The link works without them.</p>
         {staffError && <p className="text-red-400">{staffError}</p>}
         <button disabled={busy} className="rounded-lg bg-purple-600 px-5 py-2 font-semibold hover:bg-purple-700 disabled:bg-gray-700">
           Add staff
