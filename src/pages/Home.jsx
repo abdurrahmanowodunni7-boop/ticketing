@@ -13,6 +13,7 @@ export default function Home() {
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [search, setSearch] = useState('');
 
   useEffect(() => {
     fetch(`${API_URL}/events`)
@@ -24,6 +25,12 @@ export default function Home() {
       .catch(() => setError('Could not load events. Is the server running?'))
       .finally(() => setLoading(false));
   }, []);
+
+  // Matches the event name or the place.
+  const words = search.trim().toLowerCase();
+  const shown = words
+    ? events.filter((e) => `${e.title} ${e.venue}`.toLowerCase().includes(words))
+    : events;
 
   return (
     <>
@@ -49,7 +56,17 @@ export default function Home() {
       </section>
 
       <section id="events" className="mx-auto max-w-5xl px-4 pb-24 sm:px-8">
-        <h3 className="mb-6 text-2xl font-bold">Upcoming events</h3>
+        <h3 className="mb-4 text-2xl font-bold">Upcoming events</h3>
+        {events.length > 0 && (
+          <input
+            type="search"
+            aria-label="Search events"
+            placeholder="Search by event name or place"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="mb-6 w-full rounded-lg border border-gray-700 bg-gray-900 px-4 py-3 [color-scheme:dark] sm:max-w-md"
+          />
+        )}
 
         {loading && <p className="text-gray-400">Loading events...</p>}
         {error && <p className="text-red-400">{error}</p>}
@@ -57,8 +74,12 @@ export default function Home() {
           <p className="text-gray-400">No upcoming events yet.</p>
         )}
 
+        {events.length > 0 && shown.length === 0 && (
+          <p className="text-gray-400">No event matches "{search.trim()}".</p>
+        )}
+
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {events.map((event) => (
+          {shown.map((event) => (
             <Link
               key={event.id}
               to={`/events/${event.id}`}
