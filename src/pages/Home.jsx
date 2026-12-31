@@ -53,6 +53,9 @@ export default function Home() {
             </Link>
           )}
         </div>
+        <Link to="/how-it-works" className="mt-4 inline-block font-semibold text-purple-300 underline hover:text-purple-200">
+          See how it works
+        </Link>
       </section>
 
       <section id="events" className="mx-auto max-w-5xl px-4 pb-24 sm:px-8">

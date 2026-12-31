@@ -1,0 +1,276 @@
+[
+ {
+  "group": "Buying tickets",
+  "title": "The home page",
+  "intro": "This is what you see when you first open the website.",
+  "image": "/guide/01.jpg",
+  "points": [
+   "Explore Events: jumps down to the list of events.",
+   "Create Event: for people who want to sell tickets.",
+   "See how it works: opens this guide.",
+   "Log in: if you already have an account.",
+   "Sign up: make a new account to buy tickets.",
+   "Explore: brings you back to this page.",
+   "My Tickets: the tickets you have bought.",
+   "Staff login: only for people scanning at the door."
+  ]
+ },
+ {
+  "group": "Buying tickets",
+  "title": "Find an event",
+  "intro": "Scroll down the home page to see what is coming.",
+  "image": "/guide/02.jpg",
+  "points": [
+   "Search: type an event name or a place.",
+   "Tap an event to see its details and tickets."
+  ]
+ },
+ {
+  "group": "Buying tickets",
+  "title": "Make your account",
+  "intro": "Tap Sign up. You need an account before you can buy.",
+  "image": "/guide/03.jpg",
+  "points": [
+   "Type your full name.",
+   "Type your email. Your code and tickets go there.",
+   "Choose a password with at least 8 characters.",
+   "Tap Sign up.",
+   "Selling tickets instead? Tap here."
+  ]
+ },
+ {
+  "group": "Buying tickets",
+  "title": "Enter your email code",
+  "intro": "We send a 6-digit code to your email.",
+  "image": "/guide/04.jpg",
+  "points": [
+   "Type the 6 digits from your email. Check Spam too.",
+   "Tap Verify.",
+   "No code? Tap here for a new one. A code lasts 10 minutes."
+  ]
+ },
+ {
+  "group": "Buying tickets",
+  "title": "Log in again later",
+  "intro": "Use the same email and password.",
+  "image": "/guide/05.jpg",
+  "points": [
+   "Your email.",
+   "Your password.",
+   "Forgot it? We email you a code to set a new one.",
+   "Tap Log in."
+  ]
+ },
+ {
+  "group": "Buying tickets",
+  "title": "Choose your tickets",
+  "intro": "This is the page of one event.",
+  "image": "/guide/06.jpg",
+  "points": [
+   "The flyer, with the date and place under it.",
+   "+ adds a ticket. You can buy up to 10 at once.",
+   "− removes a ticket."
+  ]
+ },
+ {
+  "group": "Buying tickets",
+  "title": "Check the price and pay",
+  "intro": "The full price shows before you pay.",
+  "image": "/guide/07.jpg",
+  "points": [
+   "Service fee and payment fee are added to the ticket price.",
+   "Total: exactly what you will pay.",
+   "Pay now: opens Paystack. Your tickets are held for 15 minutes."
+  ]
+ },
+ {
+  "group": "Buying tickets",
+  "title": "Pay on Paystack",
+  "intro": "Paystack is the payment company. This screen is theirs, not ours.",
+  "image": null,
+  "points": [
+   "Choose how to pay from the options Paystack shows you.",
+   "Follow the steps until it says the payment worked.",
+   "Wait. You are sent back to our website by yourself.",
+   "Charged but no ticket? Tap Help and send us your payment reference."
+  ]
+ },
+ {
+  "group": "Buying tickets",
+  "title": "Your ticket",
+  "intro": "After payment you get one QR code for each ticket. We also email you a link.",
+  "image": "/guide/09.jpg",
+  "points": [
+   "Show this QR code at the entrance. Do not share it: the first person to use it gets in.",
+   "Some events let you go out and come back. It says so here."
+  ]
+ },
+ {
+  "group": "Buying tickets",
+  "title": "Find your tickets again",
+  "intro": "Tap My Tickets in the menu.",
+  "image": "/guide/10.jpg",
+  "points": [
+   "Tap an order to open its QR codes.",
+   "Log out: the top button, to sign out of this phone."
+  ]
+ },
+ {
+  "group": "Organizing",
+  "title": "Make an organizer account",
+  "intro": "Tap Create Event on the home page. Use an email that is not already a buyer account.",
+  "image": "/guide/11.jpg",
+  "points": [
+   "Your name or business name.",
+   "Your email.",
+   "A password with at least 8 characters.",
+   "Tap Sign up, then enter the code we email you."
+  ]
+ },
+ {
+  "group": "Organizing",
+  "title": "Add where your money goes",
+  "intro": "Do this first. An event cannot go live without it.",
+  "image": "/guide/12.jpg",
+  "points": [
+   "Search for your bank and tap it.",
+   "Type your 10-digit account number.",
+   "Verify and save: checks the account name. Check carefully, because you cannot change it here later."
+  ]
+ },
+ {
+  "group": "Organizing",
+  "title": "Create your event: details",
+  "intro": "Tap Create event and fill the top of the form.",
+  "image": "/guide/13.jpg",
+  "points": [
+   "Name of the event.",
+   "Where it holds.",
+   "Event date.",
+   "Start time. PM means afternoon or night.",
+   "Extra information (you can skip it).",
+   "Add your flyer or banner picture (you can skip it).",
+   "Tick this to let guests go out and come back, up to 2 times."
+  ]
+ },
+ {
+  "group": "Organizing",
+  "title": "Create your event: tickets and staff",
+  "intro": "Lower on the same form.",
+  "image": "/guide/14.jpg",
+  "points": [
+   "Ticket name, like Regular or VIP.",
+   "Price you want to receive.",
+   "How many you are selling.",
+   "Add another kind of ticket.",
+   "Add the people who will scan at the door (you can skip it).",
+   "Create event: your event goes live for everyone."
+  ]
+ },
+ {
+  "group": "Organizing",
+  "title": "Your events",
+  "intro": "Tap Organizer in the menu to see all your events.",
+  "image": "/guide/15.jpg",
+  "points": [
+   "Make another event.",
+   "See the account your money goes to.",
+   "Manage: picture, tickets, staff and sales.",
+   "View page: see what buyers see.",
+   "Unpublish: hides the event. A hidden event shows a Publish button."
+  ]
+ },
+ {
+  "group": "Organizing",
+  "title": "Manage an event",
+  "intro": "Tap Manage on one of your events.",
+  "image": "/guide/16.jpg",
+  "points": [
+   "See your sales and who is coming.",
+   "Add or change the flyer.",
+   "Add one more kind of ticket."
+  ]
+ },
+ {
+  "group": "Organizing",
+  "title": "Door staff links",
+  "intro": "Lower on the Manage page. Each person gets their own link.",
+  "image": "/guide/17.jpg",
+  "points": [
+   "Copy link, then send it privately to that person.",
+   "Remove: their link stops working.",
+   "Add a new person by name. Email and password are optional.",
+   "Tap Add staff."
+  ]
+ },
+ {
+  "group": "Organizing",
+  "title": "Sales and attendees",
+  "intro": "See money and guests for one event.",
+  "image": "/guide/18.jpg",
+  "points": [
+   "Money from ticket prices.",
+   "How many have entered.",
+   "Download the guest list as a spreadsheet file.",
+   "Find one guest.",
+   "Cancel ticket: it stops working at the door. It does NOT send money back."
+  ]
+ },
+ {
+  "group": "At the door",
+  "title": "Staff: get in",
+  "intro": "Open the link your organizer sent. It takes you straight to the scanner. No link? Use this page.",
+  "image": "/guide/19.jpg",
+  "points": [
+   "Email the organizer gave you, if any.",
+   "Password they gave you.",
+   "Tap Log in."
+  ]
+ },
+ {
+  "group": "At the door",
+  "title": "Scan tickets",
+  "intro": "Phone needs internet and camera permission.",
+  "image": "/guide/20.jpg",
+  "points": [
+   "Check that the right event is chosen.",
+   "Start camera, tap Allow, and point at the QR code.",
+   "Camera not working? Type or paste the ticket code here.",
+   "Then tap Check ticket."
+  ]
+ },
+ {
+  "group": "At the door",
+  "title": "Green: let them in",
+  "intro": "A green screen means the ticket is good.",
+  "image": "/guide/21.jpg",
+  "points": [
+   "ADMITTED is the first entry. RE-ENTRY means they are coming back.",
+   "Tap Scan next for the next person."
+  ]
+ },
+ {
+  "group": "At the door",
+  "title": "Red: do not let them in",
+  "intro": "A red screen means stop.",
+  "image": "/guide/22.jpg",
+  "points": [
+   "It can also say REFUSED.",
+   "Read the reason here.",
+   "Then tap Scan next."
+  ]
+ },
+ {
+  "group": "Help",
+  "title": "Need help?",
+  "intro": "Message us if you have a complaint or a question.",
+  "image": null,
+  "whatsapp": true,
+  "points": [
+   "Tap the green Help button on any page, or the button below.",
+   "WhatsApp opens with our number already filled in.",
+   "Tell us your name, the event and what happened. For payment problems, send the payment reference.",
+   "Never send your password or card details."
+  ]
+ }
+]

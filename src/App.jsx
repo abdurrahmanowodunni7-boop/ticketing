@@ -1,4 +1,6 @@
-import { Link, NavLink, Route, Routes } from 'react-router-dom';
+import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom';
+import HowItWorks from './pages/HowItWorks';
+import { WHATSAPP_URL } from './contact';
 import Home from './pages/Home';
 import EventDetails from './pages/EventDetails';
 import Tickets from './pages/Tickets';
@@ -51,6 +53,7 @@ function NavItem({ to, label, icon }) {
 
 function App() {
   const { user, logout } = useAuth();
+  const { pathname } = useLocation();
   const isOrganizer = user && (user.role === 'ORGANIZER' || user.role === 'ADMIN');
   const canScan = user && (user.role === 'SCANNER' || isOrganizer);
 
@@ -97,6 +100,7 @@ function App() {
       )}
 
       <Routes>
+        <Route path="/how-it-works" element={<HowItWorks />} />
         <Route path="/" element={<Home />} />
         <Route path="/events/:id" element={<EventDetails />} />
         <Route path="/tickets/:orderId" element={<Tickets />} />
@@ -116,6 +120,25 @@ function App() {
         <Route path="/organizer/events/:id" element={<OrganizerEvent />} />
         <Route path="/organizer/events/:id/attendees" element={<OrganizerAttendees />} />
       </Routes>
+
+      {/* Help button on every page except the scanner, where it would get in the way. */}
+      {!pathname.startsWith('/scan') && (
+        <>
+          <div className="h-20" />
+          <a
+            href={WHATSAPP_URL}
+            target="_blank"
+            rel="noreferrer"
+            aria-label="Get help on WhatsApp"
+            className="fixed bottom-4 right-4 z-40 flex items-center gap-2 rounded-full bg-green-600 px-4 py-3 font-semibold shadow-lg hover:bg-green-700"
+          >
+            <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M21 11.5a8.5 8.5 0 0 1-12.6 7.4L3 21l2.1-5.4A8.5 8.5 0 1 1 21 11.5z" />
+            </svg>
+            Help
+          </a>
+        </>
+      )}
     </div>
   );
 }
