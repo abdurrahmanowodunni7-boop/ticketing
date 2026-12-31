@@ -78,7 +78,7 @@ export default function EventDetails() {
 
       const payRes = await fetch(`${API_URL}/payments/initialize`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({
           orderId: orderData.order.id,
           callbackUrl: `${window.location.origin}/payment/callback`,

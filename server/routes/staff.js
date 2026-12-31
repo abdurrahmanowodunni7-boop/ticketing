@@ -76,7 +76,7 @@ router.post('/', async (req, res) => {
       return res.status(409).json({ error: 'That staff member also works for another organizer. Leave the password empty.' });
     }
     const passwordHash = await bcrypt.hash(password, 12);
-    user = await prisma.user.update({ where: { id: user.id }, data: { passwordHash } });
+    user = await prisma.user.update({ where: { id: user.id }, data: { passwordHash, tokenVersion: { increment: 1 } } });
     passwordBox = lockPassword(password, passwordHash);
     // Their other events with this organizer use the same new password.
     await prisma.scannerAssignment.updateMany({ where: { scannerId: user.id }, data: { passwordBox } });

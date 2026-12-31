@@ -51,6 +51,7 @@ enum FeeMethod {
 enum CodePurpose {
   VERIFY_EMAIL
   RESET_PASSWORD
+  CONFIRM_PAYOUT
 }
 
 model User {
@@ -65,6 +66,8 @@ model User {
   accountLast4   String?
   subaccountCode String?
   emailVerifiedAt DateTime?
+  // Raised to end every session of this account.
+  tokenVersion   Int      @default(0)
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 

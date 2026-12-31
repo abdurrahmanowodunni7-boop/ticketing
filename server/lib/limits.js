@@ -10,7 +10,26 @@ function limiter(minutes, limit, message) {
   });
 }
 
+// Counted per account (the email typed), so changing internet address doesn't help an attacker.
+function perAccount(minutes, limit, extra = {}) {
+  return rateLimit({
+    windowMs: minutes * 60 * 1000,
+    limit,
+    standardHeaders: true,
+    legacyHeaders: false,
+    keyGenerator: (req) => 'account:' + String(req.body?.email || '').trim().toLowerCase(),
+    skip: (req) => !req.body?.email,
+    message: { error: 'Too many attempts for this account. Please try again later.' },
+    ...extra,
+  });
+}
+
 module.exports = {
+  loginLimiter: perAccount(15, 10, { skipSuccessfulRequests: true }),
+  forgotLimiter: perAccount(60, 5),
+  resetLimiter: perAccount(60, 10),
+  // Payout account changes and their codes.
+  payoutLimiter: limiter(15, 15, 'Too many attempts. Please try again in a few minutes.'),
   // Login and sign-up: stops password guessing.
   authLimiter: limiter(15, 20, 'Too many attempts. Please try again in a few minutes.'),
   // Creating orders: stops people holding tickets without paying.

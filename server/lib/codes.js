@@ -68,18 +68,19 @@ async function sendCodeEmail(user, purpose, code) {
   if (process.env.NODE_ENV !== 'production') {
     console.log(`DEV ONLY: ${purpose} code for ${user.email} is ${code}`);
   }
-  const verify = purpose === 'VERIFY_EMAIL';
-  const intro = verify
-    ? 'Use this code to verify your email address.'
-    : 'Use this code to reset your password. If you did not ask for this, ignore this email and your password stays the same.';
+  const [title, subject, intro] = {
+    VERIFY_EMAIL: ['Verify your email', 'Your verification code', 'Use this code to verify your email address.'],
+    RESET_PASSWORD: ['Reset your password', 'Your password reset code', 'Use this code to reset your password. If you did not ask for this, ignore this email and your password stays the same.'],
+    CONFIRM_PAYOUT: ['Confirm your payout account', 'Your payout account code', 'Use this code to set the bank account your ticket money is paid into. If you did not ask for this, change your password now.'],
+  }[purpose];
 
   await sendMail({
     to: user.email,
     toName: user.name,
-    subject: verify ? 'Your verification code' : 'Your password reset code',
+    subject,
     html: `
       <div style="font-family:Arial,sans-serif;max-width:480px;margin:auto;color:#111">
-        <h2 style="color:#7c3aed">${verify ? 'Verify your email' : 'Reset your password'}</h2>
+        <h2 style="color:#7c3aed">${title}</h2>
         <p>Hi ${esc(user.name)}, ${intro}</p>
         <p style="font-size:32px;letter-spacing:8px;font-weight:bold">${code}</p>
         <p style="font-size:13px;color:#555">This code expires in ${CODE_MINUTES} minutes. Never share it with anyone.</p>

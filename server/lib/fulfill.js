@@ -56,7 +56,12 @@ async function fulfillOrder(reference, paidKobo, payload) {
     order = await find(); // it may have changed while we waited
 
     if (order.status === 'FAILED') return { ok: false, reason: 'SOLD_OUT' };
-    if (order.status === 'PAID') return { ok: true, orderId: order.id, already: true };
+    if (order.status === 'PAID' || order.status === 'REFUNDED') return { ok: true, orderId: order.id, already: true };
+
+    if (payload?.currency !== 'NGN') {
+      console.error('Wrong currency for', reference, payload?.currency);
+      return { ok: false, reason: 'CURRENCY_MISMATCH' };
+    }
 
     if (paidKobo !== order.totalKobo) {
       console.error('Amount mismatch for', reference, paidKobo, order.totalKobo);
@@ -72,7 +77,7 @@ async function fulfillOrder(reference, paidKobo, payload) {
         update: {},
         create: { providerRef: reference, eventType: 'refund_needed', payload: payload || {} },
       });
-      console.error('REFUND NEEDED (sold out):', reference, order.buyerEmail, paidKobo / 100);
+      console.error('REFUND NEEDED (sold out):', reference, paidKobo / 100);
       return { ok: false, reason: 'SOLD_OUT' };
     }
 

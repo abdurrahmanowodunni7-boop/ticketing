@@ -57,6 +57,16 @@ app.use('/admin', adminRoutes);
 app.use('/staff', staffRoutes);
 app.use('/organizer', organizerRoutes);
 
+// Last stop for errors: a short message to the visitor, details only in our own log.
+app.use((err, req, res, next) => {
+  const status = err.status || err.statusCode || 500;
+  if (status >= 500) console.error('Request failed:', req.method, req.path, err.message);
+  if (res.headersSent) return next(err);
+  res.status(status).json({
+    error: status === 413 ? 'That file is too large' : status < 500 ? 'Invalid request' : 'Something went wrong',
+  });
+});
+
 const PORT = process.env.PORT || 4000;
 const server = app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);

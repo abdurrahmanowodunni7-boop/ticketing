@@ -2,6 +2,9 @@ const express = require('express');
 const { z } = require('zod');
 const prisma = require('../lib/prisma');
 const { requireAuth, requireRole } = require('../middleware/auth');
+const { issueCode, checkCode, sendCodeEmail } = require('../lib/codes');
+const { sendMail } = require('../lib/mailer');
+const { payoutLimiter } = require('../lib/limits');
 
 const router = express.Router();
 const PAYSTACK_URL = 'https://api.paystack.co';
@@ -76,22 +79,37 @@ router.get('/me', requireAuth, requireRole('ORGANIZER', 'ADMIN'), async (req, re
   });
 });
 
+// A stolen login is not enough to redirect money: the owner's email must confirm it.
+router.post('/code', payoutLimiter, requireAuth, requireRole('ORGANIZER', 'ADMIN'), async (req, res) => {
+  const user = await prisma.user.findUnique({ where: { id: req.user.id } });
+  const r = await issueCode(user.id, 'CONFIRM_PAYOUT');
+  if (r.tooSoon) {
+    return res.status(429).json({ error: `Please wait ${r.waitSeconds} seconds before asking for a new code.` });
+  }
+  sendCodeEmail(user, 'CONFIRM_PAYOUT', r.code).catch((err) => console.error('Code email failed:', err.message));
+  res.json({ sent: true });
+});
+
 const schema = z.object({
+  code: z.string({ error: 'Enter the code from your email' }).trim().regex(/^\d{6}$/),
   bankCode: z.string().trim().min(2).max(10),
   accountNumber: z.string().regex(/^\d{10}$/, 'Account number must be 10 digits'),
 });
 
 // Organizer sets up their payout account.
-router.post('/subaccount', requireAuth, requireRole('ORGANIZER', 'ADMIN'), async (req, res) => {
+router.post('/subaccount', payoutLimiter, requireAuth, requireRole('ORGANIZER', 'ADMIN'), async (req, res) => {
   const parsed = schema.safeParse(req.body);
   if (!parsed.success) {
-    return res.status(400).json({ error: 'Invalid input', details: parsed.error.issues });
+    return res.status(400).json({ error: 'Check the account number and the 6-digit code from your email.' });
   }
-  const { bankCode, accountNumber } = parsed.data;
+  const { bankCode, accountNumber, code } = parsed.data;
 
   const user = await prisma.user.findUnique({ where: { id: req.user.id } });
   if (await savedAccountWorks(user.subaccountCode)) {
     return res.status(409).json({ error: 'Payout account already set up' });
+  }
+  if (!(await checkCode(user.id, 'CONFIRM_PAYOUT', code))) {
+    return res.status(400).json({ error: 'That code is wrong or has expired.' });
   }
 
   try {
@@ -132,6 +150,12 @@ router.post('/subaccount', requireAuth, requireRole('ORGANIZER', 'ADMIN'), async
         accountLast4: accountNumber.slice(-4),
       },
     });
+    sendMail({
+      to: user.email,
+      subject: 'Your payout account was set',
+      html: `<p>A payout account ending <b>${accountNumber.slice(-4)}</b> was just added to your Raymond Ticketing account.</p><p>If this was not you, change your password now and contact us.</p>`,
+      text: `A payout account ending ${accountNumber.slice(-4)} was just added to your Raymond Ticketing account. If this was not you, change your password now and contact us.`,
+    }).catch((err) => console.error('Payout alert failed:', err.message));
     res.status(201).json({
       ready: true,
       bankName: updated.bankName,

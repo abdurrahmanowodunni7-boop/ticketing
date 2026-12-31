@@ -5,6 +5,7 @@ const jwt = require('jsonwebtoken');
 const { z } = require('zod');
 const prisma = require('../lib/prisma');
 const { requireAuth } = require('../middleware/auth');
+const { loginLimiter, forgotLimiter, resetLimiter } = require('../lib/limits');
 const { issueCode, checkCode, sendCodeEmail } = require('../lib/codes');
 const { readStaffLink } = require('../lib/stafflink');
 const { readGoogleToken } = require('../lib/google');
@@ -33,7 +34,7 @@ const resetSchema = z.object({
 });
 
 function signToken(user) {
-  return jwt.sign({ role: user.role }, process.env.JWT_SECRET, {
+  return jwt.sign({ role: user.role, v: user.tokenVersion }, process.env.JWT_SECRET, {
     subject: user.id,
     expiresIn: process.env.JWT_EXPIRES_IN || '7d',
   });
@@ -101,7 +102,7 @@ router.post('/google', async (req, res) => {
       // Whoever made this account never proved the email was theirs, so their password goes.
       user = await prisma.user.update({
         where: { id: user.id },
-        data: { emailVerifiedAt: new Date(), passwordHash: await unusablePassword() },
+        data: { emailVerifiedAt: new Date(), passwordHash: await unusablePassword(), tokenVersion: { increment: 1 } },
       });
     }
   }
@@ -130,7 +131,7 @@ router.post('/register', async (req, res) => {
   res.status(201).json({ user: publicUser(user), token: signToken(user) });
 });
 
-router.post('/login', async (req, res) => {
+router.post('/login', loginLimiter, async (req, res) => {
   const parsed = loginSchema.safeParse(req.body);
   if (!parsed.success) {
     return res.status(400).json({ error: 'Invalid input' });
@@ -155,7 +156,7 @@ router.post('/staff-link', async (req, res) => {
   if (!assignment || assignment.scanner.role !== 'SCANNER') {
     return res.status(401).json({ error: 'This link no longer works. Ask your organizer for a new one.' });
   }
-  const token = jwt.sign({ role: 'SCANNER', evt: assignment.eventId }, process.env.JWT_SECRET, {
+  const token = jwt.sign({ role: 'SCANNER', evt: assignment.eventId, v: assignment.scanner.tokenVersion }, process.env.JWT_SECRET, {
     subject: assignment.scannerId,
     expiresIn: process.env.JWT_EXPIRES_IN || '7d',
   });
@@ -166,6 +167,12 @@ router.get('/me', requireAuth, async (req, res) => {
   const user = await prisma.user.findUnique({ where: { id: req.user.id } });
   if (!user) return res.status(404).json({ error: 'User not found' });
   res.json({ user: publicUser(user) });
+});
+
+// End every session of this account, on all devices.
+router.post('/logout-all', requireAuth, async (req, res) => {
+  await prisma.user.update({ where: { id: req.user.id }, data: { tokenVersion: { increment: 1 } } });
+  res.json({ ok: true });
 });
 
 // ---------- Verify email ----------
@@ -203,7 +210,7 @@ router.post('/verify-email', requireAuth, async (req, res) => {
 
 // ---------- Forgot password ----------
 
-router.post('/forgot-password', async (req, res) => {
+router.post('/forgot-password', forgotLimiter, async (req, res) => {
   const parsed = forgotSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: 'Enter a valid email.' });
 
@@ -214,7 +221,7 @@ router.post('/forgot-password', async (req, res) => {
   res.json({ ok: true, message: 'If that email has an account, a code is on its way.' });
 });
 
-router.post('/reset-password', async (req, res) => {
+router.post('/reset-password', resetLimiter, async (req, res) => {
   const parsed = resetSchema.safeParse(req.body);
   if (!parsed.success) {
     return res.status(400).json({ error: 'Enter the 6-digit code and a password of at least 8 characters.' });
@@ -229,6 +236,7 @@ router.post('/reset-password', async (req, res) => {
     where: { id: user.id },
     data: {
       passwordHash: await bcrypt.hash(password, 12),
+      tokenVersion: { increment: 1 }, // logs out every phone and browser
       // They received a code at this address, so it is proven theirs.
       emailVerifiedAt: user.emailVerifiedAt || new Date(),
     },

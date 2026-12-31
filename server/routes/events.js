@@ -2,6 +2,7 @@ const express = require('express');
 const { z } = require('zod');
 const prisma = require('../lib/prisma');
 const { requireAuth, requireRole } = require('../middleware/auth');
+const { sellerAllowed } = require('../lib/sellers');
 
 const router = express.Router();
 
@@ -163,6 +164,12 @@ router.post('/:id/publish', requireAuth, requireRole('ORGANIZER', 'ADMIN'), asyn
   if (!existing) return;
 
     const organizer = await prisma.user.findUnique({ where: { id: existing.organizerId } });
+  if (!organizer.emailVerifiedAt) {
+    return res.status(403).json({ error: 'Verify your email before publishing.' });
+  }
+  if (!sellerAllowed(organizer)) {
+    return res.status(403).json({ error: 'Your seller account is not approved yet. Contact us on WhatsApp to get approved.' });
+  }
   if (!organizer.subaccountCode) {
     return res.status(400).json({ error: 'Set up your payout account before publishing.' });
   }

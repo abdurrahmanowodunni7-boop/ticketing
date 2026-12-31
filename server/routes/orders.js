@@ -100,6 +100,9 @@ router.post('/', requireAuth, async (req, res) => {
 
   try {
     const order = await prisma.$transaction(async (tx) => {
+      // One account's requests take turns, so it can't slip several holds in at once.
+      await tx.$queryRaw(Prisma.sql`SELECT id FROM "User" WHERE id = ${buyer.id} FOR UPDATE`);
+
       // Lock these ticket types so two buyers can't grab the last tickets together.
       await tx.$queryRaw(
         Prisma.sql`SELECT id FROM "TicketType" WHERE id IN (${Prisma.join(ids)}) FOR UPDATE`
@@ -115,7 +118,17 @@ router.post('/', requireAuth, async (req, res) => {
       });
       if (types.length !== ids.length) throw new Error('BAD_TICKET_TYPE');
 
-      const now = new Date();
+      // Sales stop when the event is over (a day after the start if no end time was given).
+      const over = event.endsAt || new Date(event.startsAt.getTime() + 24 * 60 * 60 * 1000);
+      if (over < new Date()) throw new Error('EVENT_UNAVAILABLE');
+
+      // A new order releases this account's earlier unpaid hold, so nobody can pile them up.
+      await tx.order.updateMany({
+        where: { userId: buyer.id, status: 'PENDING', expiresAt: { gt: new Date() } },
+        data: { expiresAt: new Date() },
+      });
+
+      const now = new Date(Date.now() + 1);
       let subtotalKobo = 0;
       const lines = [];
 

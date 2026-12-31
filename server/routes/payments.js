@@ -1,6 +1,8 @@
 const express = require('express');
 const prisma = require('../lib/prisma');
 const { fulfillOrder } = require('../lib/fulfill');
+const { requireAuth } = require('../middleware/auth');
+const { sellerAllowed } = require('../lib/sellers');
 
 const router = express.Router();
 const PAYSTACK_URL = 'https://api.paystack.co';
@@ -12,20 +14,34 @@ function psHeaders() {
   };
 }
 
-router.post('/initialize', async (req, res) => {
+// Paystack sends the buyer back to this address, so it must be one of our own websites.
+function ownAddress(url) {
+  const allowed = (process.env.APP_URL || 'http://localhost:5173').split(',').map((o) => o.trim().replace(/\/$/, ''));
+  try {
+    return allowed.includes(new URL(url).origin) ? url : `${allowed[0]}/payment/callback`;
+  } catch {
+    return `${allowed[0]}/payment/callback`;
+  }
+}
+
+router.post('/initialize', requireAuth, async (req, res) => {
   const { orderId, callbackUrl } = req.body || {};
-  if (!orderId) return res.status(400).json({ error: 'orderId is required' });
+  if (typeof orderId !== 'string' || !orderId) return res.status(400).json({ error: 'orderId is required' });
 
   const order = await prisma.order.findUnique({
     where: { id: orderId },
     include: { event: { include: { organizer: true } } },
   });
-  if (!order) return res.status(404).json({ error: 'Order not found' });
+  if (!order || order.userId !== req.user.id) return res.status(404).json({ error: 'Order not found' });
   if (order.status !== 'PENDING') {
     return res.status(409).json({ error: 'This order is no longer payable' });
   }
   if (order.expiresAt < new Date()) {
     return res.status(410).json({ error: 'Your ticket hold has expired. Please start again.' });
+  }
+
+  if (order.event.status !== 'PUBLISHED' || !sellerAllowed(order.event.organizer)) {
+    return res.status(409).json({ error: 'This event is not selling tickets right now' });
   }
 
   const subaccount = order.event.organizer.subaccountCode;
@@ -41,7 +57,7 @@ router.post('/initialize', async (req, res) => {
         email: order.buyerEmail,
         amount: order.totalKobo,
         reference: order.paystackReference,
-        callback_url: callbackUrl || undefined,
+        callback_url: ownAddress(callbackUrl),
         subaccount,
         transaction_charge: order.totalKobo - order.subtotalKobo, // service fee + processing fee
         bearer: 'account',

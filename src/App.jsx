@@ -54,7 +54,7 @@ function NavItem({ to, label, icon }) {
 }
 
 function App() {
-  const { user, logout } = useAuth();
+  const { user, logout, logoutEverywhere } = useAuth();
   const { pathname } = useLocation();
   const isOrganizer = user && (user.role === 'ORGANIZER' || user.role === 'ADMIN');
   const canScan = user && (user.role === 'SCANNER' || isOrganizer);
@@ -129,6 +129,12 @@ function App() {
         <Link to="/terms" className="underline hover:text-gray-300">Terms and Refunds</Link>
         <span className="mx-2">·</span>
         <Link to="/privacy" className="underline hover:text-gray-300">Privacy Policy</Link>
+        {user && (
+          <>
+            <span className="mx-2">·</span>
+            <button onClick={logoutEverywhere} className="underline hover:text-gray-300">Log out all devices</button>
+          </>
+        )}
       </footer>
 
       {/* Help button on every page except the scanner, where it would get in the way. */}

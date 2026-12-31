@@ -89,6 +89,15 @@ export function AuthProvider({ children }) {
     login: (email, password) => submit('login', { email, password }),
     signup: (name, email, password, role) => submit('register', { name, email, password, role }),
     logout,
+    logoutEverywhere: async () => {
+      if (!window.confirm('Log this account out on every phone and computer?')) return;
+      try {
+        await authed('logout-all', {});
+        logout();
+      } catch (err) {
+        window.alert(err.message);
+      }
+    },
     googleLogin: (credential, role) => submit('google', { credential, role }),
     staffLogin: (linkToken) => submit('staff-link', { token: linkToken }),
     verifyEmail: async (code) => {

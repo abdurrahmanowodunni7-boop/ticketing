@@ -16,6 +16,8 @@ export default function OrganizerPayout() {
   const [accountNumber, setAccountNumber] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [code, setCode] = useState('');
+  const [codeNote, setCodeNote] = useState('');
 
   async function api(path, options = {}) {
     const res = await fetch(`${API_URL}${path}`, {
@@ -54,16 +56,28 @@ export default function OrganizerPayout() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token, allowed]);
 
+  async function sendCode() {
+    setError('');
+    setCodeNote('');
+    try {
+      await api('/banking/code', { method: 'POST' });
+      setCodeNote('Code sent. Check your email (and spam). It lasts 10 minutes.');
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
   async function save(e) {
     e.preventDefault();
     setError('');
     if (!bank) return setError('Choose your bank from the list.');
     if (!/^\d{10}$/.test(accountNumber)) return setError('The account number must be exactly 10 digits.');
+    if (!/^\d{6}$/.test(code)) return setError('Enter the 6-digit code from your email.');
     setBusy(true);
     try {
       const data = await api('/banking/subaccount', {
         method: 'POST',
-        body: JSON.stringify({ bankCode: bank.code, accountNumber }),
+        body: JSON.stringify({ bankCode: bank.code, accountNumber, code }),
       });
       setStatus(data);
     } catch (err) {
@@ -147,6 +161,21 @@ export default function OrganizerPayout() {
             value={accountNumber}
             onChange={(e) => setAccountNumber(e.target.value.replace(/\D/g, ''))}
           />
+          <div className="rounded-lg border border-gray-800 p-3">
+            <p className="text-sm text-gray-400">To protect your money, we email you a code first.</p>
+            <button type="button" onClick={sendCode} className="mt-2 rounded-lg bg-gray-800 px-4 py-2 text-sm font-semibold hover:bg-gray-700">
+              Email me a code
+            </button>
+            {codeNote && <p className="mt-2 text-sm text-green-400">{codeNote}</p>}
+            <input
+              className={`${input} mt-3`}
+              inputMode="numeric"
+              maxLength={6}
+              placeholder="6-digit code"
+              value={code}
+              onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
+            />
+          </div>
           {error && <p className="text-red-400">{error}</p>}
           <button
             disabled={busy}
