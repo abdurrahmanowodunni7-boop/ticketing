@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { API_URL } from '../api';
 import { useAuth } from '../auth.jsx';
@@ -17,6 +17,19 @@ export default function OrganizerNewEvent() {
   const [description, setDescription] = useState('');
   const [reentry, setReentry] = useState(false);
   const [banner, setBanner] = useState(null);
+  const [staff, setStaff] = useState([]);
+  const [payoutReady, setPayoutReady] = useState(true);
+
+  // Say it before they fill the form: an event can't go live without a payout account.
+  useEffect(() => {
+    if (!token) return;
+    fetch(`${API_URL}/banking/me`, { headers: { Authorization: `Bearer ${token}` } })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((d) => {
+        if (d) setPayoutReady(d.ready);
+      })
+      .catch(() => {});
+  }, [token]);
   const [tickets, setTickets] = useState([{ name: '', price: '', quantity: '' }]);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -68,6 +81,9 @@ export default function OrganizerNewEvent() {
       parsed.push({ name: t.name.trim(), priceKobo: Math.round(price * 100), quantity });
     }
 
+    const staffNames = staff.map((n) => n.trim()).filter(Boolean);
+    if (staffNames.some((n) => n.length < 2)) return setError('Each staff name needs at least 2 letters.');
+
     setBusy(true);
     try {
       if (!createdId.current) {
@@ -84,20 +100,35 @@ export default function OrganizerNewEvent() {
         await call(`/events/${createdId.current}/ticket-types`, parsed[i]);
         createdTypes.current = i + 1;
       }
+      // From here the event is saved, so a problem is reported instead of stopping.
+      const id = createdId.current;
+      const problems = [];
       if (banner) {
         try {
-          await uploadBanner(createdId.current, banner, token);
+          await uploadBanner(id, banner, token);
         } catch (err) {
-          // The event is saved. The picture can be added from the Manage page.
-          navigate(`/organizer/events/${createdId.current}`, { replace: true, state: { bannerError: err.message } });
-          return;
+          problems.push(`Picture not added: ${err.message}`);
         }
       }
-      navigate('/organizer', { replace: true });
+      for (const name of staffNames) {
+        try {
+          await call('/staff', { eventId: id, name });
+        } catch (err) {
+          problems.push(`${name} not added: ${err.message}`);
+        }
+      }
+      let live = true;
+      try {
+        await call(`/events/${id}/publish`, {});
+      } catch (err) {
+        live = false;
+        problems.push(`Your event is saved but not live yet: ${err.message}`);
+      }
+      navigate(`/organizer/events/${id}`, { replace: true, state: { created: live, problems } });
     } catch (err) {
       setError(
         createdId.current
-          ? `${err.message} Your event was saved as a draft. Press the button again to finish adding tickets.`
+          ? `${err.message} Press the button again to finish creating your event.`
           : err.message
       );
       setBusy(false);
@@ -208,16 +239,49 @@ export default function OrganizerNewEvent() {
           + Add another ticket type
         </button>
 
+        <h3 className="pt-4 text-xl font-bold">Door staff (optional)</h3>
+        <p className="text-sm text-gray-400">
+          People who will scan tickets. After you create the event, copy each person's link and send it to them.
+        </p>
+        {staff.map((name, i) => (
+          <div key={i} className="flex items-center gap-2">
+            <input
+              className={input}
+              placeholder="Staff name"
+              value={name}
+              onChange={(e) => setStaff((prev) => prev.map((n, idx) => (idx === i ? e.target.value : n)))}
+            />
+            <button
+              type="button"
+              onClick={() => setStaff((prev) => prev.filter((_, idx) => idx !== i))}
+              className="px-2 text-xl text-gray-400 hover:text-red-400"
+              aria-label="Remove staff"
+            >
+              ×
+            </button>
+          </div>
+        ))}
+        <button type="button" onClick={() => setStaff((prev) => [...prev, ''])} className="text-sm text-purple-400 hover:underline">
+          + Add staff
+        </button>
+
+        {!payoutReady && (
+          <p className="rounded-lg border border-yellow-700 bg-yellow-950 p-4 text-yellow-200">
+            Your event can't go live until you add a payout account.{' '}
+            <Link to="/organizer/payout" className="font-semibold underline">Add it first</Link>
+          </p>
+        )}
+
         {error && <p className="text-red-400">{error}</p>}
 
         <button
           disabled={busy}
           className="w-full rounded-lg bg-purple-600 py-3 text-lg font-semibold hover:bg-purple-700 disabled:bg-gray-700"
         >
-          {busy ? 'Saving...' : 'Save event as draft'}
+          {busy ? 'Creating...' : 'Create event'}
         </button>
         <p className="text-center text-xs text-gray-500">
-          The event stays hidden until you publish it from your dashboard.
+          Your event goes live for everyone as soon as you create it.
         </p>
       </form>
     </div>

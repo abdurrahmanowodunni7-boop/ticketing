@@ -25,7 +25,8 @@ export default function OrganizerEvent() {
   const [staffError, setStaffError] = useState('');
   const [busy, setBusy] = useState(false);
   const location = useLocation();
-  const [bannerError, setBannerError] = useState(location.state?.bannerError || '');
+  const [bannerError, setBannerError] = useState('');
+  const problems = location.state?.problems || [];
   const [uploading, setUploading] = useState(false);
   const [copied, setCopied] = useState('');
 
@@ -165,6 +166,14 @@ export default function OrganizerEvent() {
       <h2 className="mt-4 text-3xl font-bold">{event.title}</h2>
       <p className="mt-1 text-gray-400">{event.venue} · {formatDate(event.startsAt)}</p>
       <p className="mt-1 text-sm text-gray-500">Status: {event.status}</p>
+      {location.state?.created && (
+        <p className="mt-4 rounded-lg border border-green-800 bg-gray-900 p-4 text-green-400">
+          Your event is live. If you added door staff, copy their links below.
+        </p>
+      )}
+      {problems.map((p) => (
+        <p key={p} className="mt-3 rounded-lg border border-yellow-700 bg-yellow-950 p-4 text-yellow-200">{p}</p>
+      ))}
             <Link to={`/organizer/events/${id}/attendees`} className="mt-4 inline-block rounded-lg bg-purple-600 px-4 py-2 text-sm font-semibold hover:bg-purple-700">
         Sales and attendees
       </Link>
