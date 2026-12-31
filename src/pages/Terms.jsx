@@ -16,6 +16,7 @@ const sections = [
   ]],
   ['Refunds', [
     'Tickets are not refundable, unless the event is cancelled or moved to another date.',
+    'A refund for a cancelled or moved event returns the ticket price only. The service fee and payment processing fee are not returned.',
     'If that happens, contact us with your name, the event and your payment reference to ask for a refund.',
   ]],
   ['Organizers', [

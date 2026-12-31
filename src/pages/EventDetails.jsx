@@ -193,7 +193,7 @@ export default function EventDetails() {
               <p className="mt-3 text-center text-xs text-gray-500">
                 Your tickets are held for 15 minutes once you click Pay.
                 <br />
-                No refunds unless the event is cancelled or moved. Paying means you accept our{' '}
+                No refunds unless the event is cancelled or moved, and then only the ticket price is returned, not the fees. Paying means you accept our{' '}
                 <Link to="/terms" className="underline">Terms</Link>.
               </p>
             </>
