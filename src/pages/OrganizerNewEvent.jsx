@@ -11,7 +11,8 @@ export default function OrganizerNewEvent() {
 
   const [title, setTitle] = useState('');
   const [venue, setVenue] = useState('');
-  const [startsAt, setStartsAt] = useState('');
+  const [date, setDate] = useState('');
+  const [time, setTime] = useState('');
   const [description, setDescription] = useState('');
   const [reentry, setReentry] = useState(false);
   const [tickets, setTickets] = useState([{ name: '', price: '', quantity: '' }]);
@@ -47,8 +48,10 @@ export default function OrganizerNewEvent() {
 
     if (title.trim().length < 3) return setError('Give the event a title (at least 3 characters).');
     if (venue.trim().length < 2) return setError('Enter the venue.');
-    const when = new Date(startsAt);
-    if (!startsAt || Number.isNaN(when.getTime())) return setError('Choose the date and time.');
+    if (!date) return setError('Choose the event date.');
+    if (!time) return setError('Choose the start time, including AM or PM if shown.');
+    const when = new Date(`${date}T${time}`);
+    if (Number.isNaN(when.getTime())) return setError('Check the date and time.');
     if (when <= new Date()) return setError('The event must start in the future.');
 
     const parsed = [];
@@ -103,9 +106,17 @@ export default function OrganizerNewEvent() {
       <form onSubmit={submit} className="mt-6 space-y-4">
         <input className={input} placeholder="Event title" value={title} onChange={(e) => setTitle(e.target.value)} />
         <input className={input} placeholder="Venue (for example: Eko Hotel, Victoria Island)" value={venue} onChange={(e) => setVenue(e.target.value)} />
-        <div>
-          <label className="mb-1 block text-sm text-gray-400">Starts</label>
-          <input className={input} type="datetime-local" value={startsAt} onChange={(e) => setStartsAt(e.target.value)} />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label htmlFor="event-date" className="mb-1 block font-semibold">Event date</label>
+            <input id="event-date" className={`${input} [color-scheme:dark]`} type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+            <p className="mt-1 text-sm text-gray-400">Tap the calendar icon to pick the day.</p>
+          </div>
+          <div>
+            <label htmlFor="event-time" className="mb-1 block font-semibold">Start time</label>
+            <input id="event-time" className={`${input} [color-scheme:dark]`} type="time" value={time} onChange={(e) => setTime(e.target.value)} />
+            <p className="mt-1 text-sm text-gray-400">For example, 07:00 PM for 7 in the evening.</p>
+          </div>
         </div>
         <textarea
           className={input}
