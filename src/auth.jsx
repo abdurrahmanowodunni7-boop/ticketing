@@ -89,6 +89,7 @@ export function AuthProvider({ children }) {
     login: (email, password) => submit('login', { email, password }),
     signup: (name, email, password, role) => submit('register', { name, email, password, role }),
     logout,
+    googleLogin: (credential, role) => submit('google', { credential, role }),
     staffLogin: (linkToken) => submit('staff-link', { token: linkToken }),
     verifyEmail: async (code) => {
       const data = await authed('verify-email', { code });

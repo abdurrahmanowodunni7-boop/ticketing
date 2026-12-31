@@ -1,3 +1,4 @@
+const crypto = require('crypto');
 const express = require('express');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
@@ -6,6 +7,7 @@ const prisma = require('../lib/prisma');
 const { requireAuth } = require('../middleware/auth');
 const { issueCode, checkCode, sendCodeEmail } = require('../lib/codes');
 const { readStaffLink } = require('../lib/stafflink');
+const { readGoogleToken } = require('../lib/google');
 
 const router = express.Router();
 
@@ -59,6 +61,52 @@ async function sendCode(user, purpose) {
   }
   return { sent: true };
 }
+
+// Sign up or log in with Google.
+router.post('/google', async (req, res) => {
+  if (!process.env.GOOGLE_CLIENT_ID) return res.status(503).json({ error: 'Google sign in is not set up yet' });
+  const role = req.body && req.body.role === 'ORGANIZER' ? 'ORGANIZER' : req.body && req.body.role === 'CUSTOMER' ? 'CUSTOMER' : null;
+
+  let google;
+  try {
+    google = await readGoogleToken(req.body && req.body.credential);
+  } catch (err) {
+    console.error('Google sign in failed:', err.message);
+    return res.status(502).json({ error: 'Could not reach Google. Try again.' });
+  }
+  if (!google) return res.status(401).json({ error: 'Google sign in did not work. Try again.' });
+
+  // Nobody knows this password. "Forgot password" can set a real one later.
+  const unusablePassword = () => bcrypt.hash(crypto.randomBytes(32).toString('hex'), 12);
+
+  let user = await prisma.user.findUnique({ where: { email: google.email } });
+  if (!user) {
+    user = await prisma.user.create({
+      data: {
+        name: google.name,
+        email: google.email,
+        passwordHash: await unusablePassword(),
+        role: role || 'CUSTOMER',
+        emailVerifiedAt: new Date(),
+      },
+    });
+  } else {
+    if (!google.owns || user.role === 'SCANNER' || user.role === 'ADMIN') {
+      return res.status(403).json({ error: 'Log in to this account with its email and password.' });
+    }
+    if (role === 'ORGANIZER' && user.role === 'CUSTOMER') {
+      return res.status(409).json({ error: 'That email already has a buyer account. Use another email for organizing.' });
+    }
+    if (!user.emailVerifiedAt) {
+      // Whoever made this account never proved the email was theirs, so their password goes.
+      user = await prisma.user.update({
+        where: { id: user.id },
+        data: { emailVerifiedAt: new Date(), passwordHash: await unusablePassword() },
+      });
+    }
+  }
+  res.json({ user: publicUser(user), token: signToken(user) });
+});
 
 router.post('/register', async (req, res) => {
   const parsed = registerSchema.safeParse(req.body);

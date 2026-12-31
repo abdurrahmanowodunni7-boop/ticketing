@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth.jsx';
+import GoogleButton from '../GoogleButton.jsx';
 
 export default function Auth({ mode, role, staff }) {
   const isSignup = mode === 'signup';
   const isOrganizer = role === 'ORGANIZER';
-  const { login, signup } = useAuth();
+  const { login, signup, googleLogin } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const next = (location.state && location.state.from) || (isOrganizer ? '/organizer' : staff ? '/scan' : '/');
@@ -31,6 +32,16 @@ export default function Auth({ mode, role, staff }) {
     } catch (err) {
       setError(err.message);
       setBusy(false);
+    }
+  }
+
+  async function withGoogle(credential) {
+    setError('');
+    try {
+      await googleLogin(credential, isSignup ? role || 'CUSTOMER' : role);
+      navigate(next, { replace: true });
+    } catch (err) {
+      setError(err.message);
     }
   }
 
@@ -76,6 +87,7 @@ export default function Auth({ mode, role, staff }) {
           {busy ? 'Please wait...' : isSignup ? 'Sign up' : 'Log in'}
         </button>
       </form>
+      {!staff && <GoogleButton onCredential={withGoogle} />}
       {!staff && <p className="mt-6 text-gray-400">
         {isSignup ? 'Already have an account? ' : 'New here? '}
         <Link
