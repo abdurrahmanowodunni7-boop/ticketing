@@ -51,11 +51,25 @@ router.get('/banks', requireAuth, async (req, res) => {
   }
 });
 
+// A payout account made with the test key does not exist once the live key is in use.
+// Only a clear "not found" from Paystack counts, so an outage never unlocks a change.
+async function savedAccountWorks(code) {
+  if (!code) return false;
+  try {
+    const r = await fetch(`${PAYSTACK_URL}/subaccount/${encodeURIComponent(code)}`, { headers: psHeaders() });
+    if (r.ok) return true;
+    const d = await r.json().catch(() => ({}));
+    return !(r.status === 404 || /not found/i.test(d.message || ''));
+  } catch {
+    return true;
+  }
+}
+
 // Is payout set up?
 router.get('/me', requireAuth, requireRole('ORGANIZER', 'ADMIN'), async (req, res) => {
   const u = await prisma.user.findUnique({ where: { id: req.user.id } });
   res.json({
-    ready: !!u.subaccountCode,
+    ready: await savedAccountWorks(u.subaccountCode),
     bankName: u.bankName,
     accountName: u.accountName,
     accountLast4: u.accountLast4,
@@ -76,7 +90,7 @@ router.post('/subaccount', requireAuth, requireRole('ORGANIZER', 'ADMIN'), async
   const { bankCode, accountNumber } = parsed.data;
 
   const user = await prisma.user.findUnique({ where: { id: req.user.id } });
-  if (user.subaccountCode) {
+  if (await savedAccountWorks(user.subaccountCode)) {
     return res.status(409).json({ error: 'Payout account already set up' });
   }
 
