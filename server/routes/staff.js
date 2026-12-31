@@ -5,6 +5,7 @@ const { z } = require('zod');
 const prisma = require('../lib/prisma');
 const { requireAuth, requireRole } = require('../middleware/auth');
 const { makeStaffLink } = require('../lib/stafflink');
+const { lockPassword, readPassword } = require('../lib/staffpassword');
 
 const router = express.Router();
 router.use(requireAuth, requireRole('ORGANIZER', 'ADMIN'));
@@ -51,16 +52,21 @@ router.post('/', async (req, res) => {
     return res.status(409).json({ error: 'That email already has an account on this site. Use another email, or leave it empty.' });
   }
 
+  // The locked copy to keep with this assignment, if the organizer typed a password.
+  let passwordBox;
+
   if (!user) {
     if (email && !password) return res.status(400).json({ error: 'Add a password for that email' });
+    const passwordHash = await bcrypt.hash(password || crypto.randomBytes(32).toString('hex'), 12);
     user = await prisma.user.create({
       data: {
         name,
         email: email || `${crypto.randomUUID()}${PLACEHOLDER}`,
-        passwordHash: await bcrypt.hash(password || crypto.randomBytes(32).toString('hex'), 12),
+        passwordHash,
         role: 'SCANNER',
       },
     });
+    if (password) passwordBox = lockPassword(password, passwordHash);
   } else if (password) {
     // Only change the password if this person works for nobody else.
     const elsewhere = await prisma.scannerAssignment.count({
@@ -69,13 +75,23 @@ router.post('/', async (req, res) => {
     if (elsewhere) {
       return res.status(409).json({ error: 'That staff member also works for another organizer. Leave the password empty.' });
     }
-    await prisma.user.update({ where: { id: user.id }, data: { passwordHash: await bcrypt.hash(password, 12) } });
+    const passwordHash = await bcrypt.hash(password, 12);
+    user = await prisma.user.update({ where: { id: user.id }, data: { passwordHash } });
+    passwordBox = lockPassword(password, passwordHash);
+    // Their other events with this organizer use the same new password.
+    await prisma.scannerAssignment.updateMany({ where: { scannerId: user.id }, data: { passwordBox } });
+  } else {
+    // Same person, another event: carry over only what this organizer set before.
+    const earlier = await prisma.scannerAssignment.findFirst({
+      where: { scannerId: user.id, passwordBox: { not: null }, event: { organizerId: event.organizerId } },
+    });
+    passwordBox = earlier?.passwordBox;
   }
 
   await prisma.scannerAssignment.upsert({
     where: { eventId_scannerId: { eventId, scannerId: user.id } },
-    update: {},
-    create: { eventId, scannerId: user.id },
+    update: passwordBox ? { passwordBox } : {},
+    create: { eventId, scannerId: user.id, passwordBox },
   });
   res.status(201).json({ scanner: { id: user.id, name: user.name, email: shownEmail(user.email) }, eventId });
 });
@@ -89,13 +105,14 @@ router.get('/', async (req, res) => {
 
   const rows = await prisma.scannerAssignment.findMany({
     where: { eventId },
-    include: { scanner: { select: { id: true, name: true, email: true } } },
+    include: { scanner: { select: { id: true, name: true, email: true, passwordHash: true } } },
   });
   res.json({
     scanners: rows.map((r) => ({
       id: r.scanner.id,
       name: r.scanner.name,
       email: shownEmail(r.scanner.email),
+      password: readPassword(r.passwordBox, r.scanner.passwordHash),
       linkToken: makeStaffLink(r.id, event.startsAt),
     })),
   });

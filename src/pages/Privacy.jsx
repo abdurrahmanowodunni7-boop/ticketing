@@ -6,6 +6,7 @@ const EMAIL = 'abdurrahmanowodunni7@gmail.com';
 const sections = [
   ['What we collect', [
     'Your name and email address, and a scrambled form of your password that we cannot read.',
+    'Door staff passwords set by an organizer are also kept in an encrypted form, so that organizer can see them again. Do not use a password you use anywhere else.',
     'Your orders and tickets, and when a ticket is scanned at the door.',
     'For organizers: event details and pictures, the bank name, account name and last four digits of the payout account.',
     'For door staff: the name the organizer typed, and an email if one was given.',

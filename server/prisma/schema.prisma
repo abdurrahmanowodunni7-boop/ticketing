@@ -208,6 +208,8 @@ model ScannerAssignment {
   id        String @id @default(uuid())
   eventId   String
   scannerId String
+  // Encrypted copy of the password this event's organizer set. See lib/staffpassword.js.
+  passwordBox String?
 
   event   Event @relation(fields: [eventId], references: [id])
   scanner User  @relation(fields: [scannerId], references: [id])

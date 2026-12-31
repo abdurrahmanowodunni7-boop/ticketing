@@ -29,6 +29,7 @@ export default function OrganizerEvent() {
   const problems = location.state?.problems || [];
   const [uploading, setUploading] = useState(false);
   const [copied, setCopied] = useState('');
+  const [shownPassword, setShownPassword] = useState('');
 
   async function changeBanner(e) {
     const file = e.target.files[0];
@@ -221,7 +222,23 @@ export default function OrganizerEvent() {
         {staff.length === 0 && <p className="text-gray-500">No staff added yet.</p>}
         {staff.map((s) => (
           <div key={s.id} className="flex items-center justify-between gap-3 rounded-lg border border-gray-800 bg-gray-900 px-4 py-3">
-            <span className="min-w-0 break-all">{s.name}{s.email && <span className="text-gray-400"> · {s.email}</span>}</span>
+            <span className="min-w-0 break-all">
+              {s.name}{s.email && <span className="text-gray-400"> · {s.email}</span>}
+              {s.email && (
+                <span className="mt-1 block text-sm text-gray-400">
+                  {s.password ? (
+                    <>
+                      Password: <span className="text-gray-100">{shownPassword === s.id ? s.password : '••••••••'}</span>
+                      <button type="button" onClick={() => setShownPassword(shownPassword === s.id ? '' : s.id)} className="ml-3 text-purple-400 hover:underline">
+                        {shownPassword === s.id ? 'Hide' : 'Show'}
+                      </button>
+                    </>
+                  ) : (
+                    'Password not saved. Add them again with the same email and a new password.'
+                  )}
+                </span>
+              )}
+            </span>
             <span className="flex shrink-0 items-center gap-3">
               <button onClick={() => copyLink(s)} className="rounded-lg bg-purple-600 px-3 py-2 text-sm font-semibold hover:bg-purple-700">
                 {copied === s.id ? 'Copied' : 'Copy link'}
