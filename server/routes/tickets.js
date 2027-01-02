@@ -2,6 +2,7 @@ const crypto = require('crypto');
 const express = require('express');
 const prisma = require('../lib/prisma');
 const { requireAuth } = require('../middleware/auth');
+const { shortCode } = require('../lib/shortcode');
 
 const router = express.Router();
 
@@ -53,13 +54,15 @@ router.get('/order/:orderId', requireAuth, async (req, res) => {
 
   const tickets = order.tickets
     .filter((t) => t.qrTokenEnc)
+    .map((t) => ({ ...t, token: decryptToken(t.qrTokenEnc) }))
     .map((t) => ({
       id: t.id,
       attendeeName: t.attendeeName,
       type: t.ticketType.name,
       status: t.status,
       used: !!t.firstAdmittedAt,
-      qrToken: decryptToken(t.qrTokenEnc),
+      qrToken: t.token,
+      code: shortCode(t.token),
     }));
 
   res.json({ event: order.event, buyerName: order.buyerName, tickets });

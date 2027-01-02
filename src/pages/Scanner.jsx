@@ -155,12 +155,13 @@ export default function Scanner() {
       )}
 
       <div className="mt-8 border-t border-gray-800 pt-6">
-        <p className="mb-2 text-sm text-gray-400">Camera not working? Paste the ticket code:</p>
+        <p className="mb-2 text-sm text-gray-400">Camera not working? Type the code under the QR:</p>
         <input
           value={manualToken}
           onChange={(e) => setManualToken(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter') checkManual(); }}
-          placeholder="Ticket code"
+          placeholder="e.g. 3F9A2-7C1B4"
+          autoCapitalize="characters"
           className="w-full rounded-lg border border-gray-700 bg-gray-900 px-4 py-3"
         />
         <button

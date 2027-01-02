@@ -17,6 +17,11 @@ function TicketCard({ ticket, eventTitle, reentry }) {
       <p className="mt-1 text-lg font-semibold">{ticket.type}</p>
       <p className="text-gray-400">{ticket.attendeeName}</p>
       {src && <img src={src} alt="Ticket QR code" className="mx-auto mt-4 rounded-lg bg-white" />}
+      {ticket.code && (
+        <p className="mt-3 text-sm text-gray-400">
+          Ticket code <span className="block select-all font-mono text-xl font-bold tracking-widest text-gray-100">{ticket.code}</span>
+        </p>
+      )}
       {ticket.used ? (
         <p className="mt-3 text-sm font-semibold text-red-400">{reentry ? 'Checked in' : 'Already used'}</p>
       ) : (

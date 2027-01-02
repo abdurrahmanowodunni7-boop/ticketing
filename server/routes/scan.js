@@ -3,6 +3,7 @@ const express = require('express');
 const { z } = require('zod');
 const prisma = require('../lib/prisma');
 const { requireAuth, requireRole } = require('../middleware/auth');
+const { typedPrefix } = require('../lib/shortcode');
 
 const router = express.Router();
 
@@ -74,10 +75,16 @@ router.post('/', requireAuth, requireRole('SCANNER', 'ORGANIZER', 'ADMIN'), asyn
     });
   }
 
-  const ticket = await prisma.ticket.findUnique({
-    where: { qrTokenHash: hashToken(token) },
-    include: { ticketType: { select: { name: true } } },
-  });
+  // Either the full code from the QR, or the short one typed by hand.
+  const include = { ticketType: { select: { name: true } } };
+  const prefix = typedPrefix(token);
+  let ticket;
+  if (prefix) {
+    const found = await prisma.ticket.findMany({ where: { qrTokenHash: { startsWith: prefix } }, include, take: 2 });
+    ticket = found.length === 1 ? found[0] : null;
+  } else {
+    ticket = await prisma.ticket.findUnique({ where: { qrTokenHash: hashToken(token) }, include });
+  }
 
   if (!ticket) {
     await log(null, 'INVALID');
