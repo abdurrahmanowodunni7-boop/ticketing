@@ -19,7 +19,7 @@ function getTransport() {
 function sender() {
   const from = process.env.MAIL_FROM || process.env.SMTP_USER || '';
   const m = from.match(/^\s*(.*?)\s*<([^>]+)>\s*$/);
-  return m ? { name: m[1] || 'Raymond Ticketing', email: m[2].trim() } : { name: 'Raymond Ticketing', email: from.trim() };
+  return m ? { name: m[1] || 'Ray Ticketing', email: m[2].trim() } : { name: 'Ray Ticketing', email: from.trim() };
 }
 
 // Sends one email: through Brevo's API if a key is set, otherwise through SMTP.

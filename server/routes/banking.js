@@ -153,8 +153,8 @@ router.post('/subaccount', payoutLimiter, requireAuth, requireRole('ORGANIZER', 
     sendMail({
       to: user.email,
       subject: 'Your payout account was set',
-      html: `<p>A payout account ending <b>${accountNumber.slice(-4)}</b> was just added to your Raymond Ticketing account.</p><p>If this was not you, change your password now and contact us.</p>`,
-      text: `A payout account ending ${accountNumber.slice(-4)} was just added to your Raymond Ticketing account. If this was not you, change your password now and contact us.`,
+      html: `<p>A payout account ending <b>${accountNumber.slice(-4)}</b> was just added to your Ray Ticketing account.</p><p>If this was not you, change your password now and contact us.</p>`,
+      text: `A payout account ending ${accountNumber.slice(-4)} was just added to your Ray Ticketing account. If this was not you, change your password now and contact us.`,
     }).catch((err) => console.error('Payout alert failed:', err.message));
     res.status(201).json({
       ready: true,

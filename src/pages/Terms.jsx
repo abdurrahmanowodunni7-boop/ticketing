@@ -1,12 +1,12 @@
 import { Link } from 'react-router-dom';
-import { WHATSAPP_NUMBER, WHATSAPP_URL } from '../contact';
+import { CONTACT_EMAIL, WHATSAPP_NUMBER, WHATSAPP_URL } from '../contact';
 
-const EMAIL = 'abdurrahmanowodunni7@gmail.com';
+const EMAIL = CONTACT_EMAIL;
 
 const sections = [
   ['About us', [
-    'Raymond Ticketing lets organizers sell tickets to their events and lets people buy them. By using the website you agree to these terms.',
-    'The organizer, not Raymond Ticketing, plans and runs each event and is responsible for it.',
+    'Ray Ticketing lets organizers sell tickets to their events and lets people buy them. By using the website you agree to these terms.',
+    'The organizer, not Ray Ticketing, plans and runs each event and is responsible for it.',
   ]],
   ['Buying tickets', [
     'You pay the ticket price plus a service fee and a payment processing fee. The total is shown before you pay.',
@@ -37,7 +37,7 @@ export default function Terms() {
   return (
     <div className="mx-auto max-w-2xl px-4 py-8 sm:px-8 sm:py-12">
       <h2 className="text-3xl font-bold">Terms of Service</h2>
-      <p className="mt-2 text-sm text-gray-500">Raymond Ticketing. Last updated: 31 December 2026.</p>
+      <p className="mt-2 text-sm text-gray-500">Ray Ticketing. Last updated: 31 December 2026.</p>
       {sections.map(([title, lines]) => (
         <section key={title} className="mt-8">
           <h3 className="text-xl font-bold">{title}</h3>

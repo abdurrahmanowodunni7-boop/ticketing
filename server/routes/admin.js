@@ -42,7 +42,7 @@ router.post('/sellers/:id/approve', async (req, res) => {
   await prisma.user.update({ where: { id: user.id }, data: { sellerApprovedAt: new Date() } });
   sendMail({
     to: user.email,
-    subject: 'You can now sell tickets on Raymond Ticketing',
+    subject: 'You can now sell tickets on Ray Ticketing',
     html: '<p>Your seller account has been approved. You can now publish events and sell tickets.</p>',
     text: 'Your seller account has been approved. You can now publish events and sell tickets.',
   }).catch((err) => console.error('Approval email failed:', err.message));

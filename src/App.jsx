@@ -65,8 +65,8 @@ function App() {
   return (
     <div className="min-h-screen bg-gray-950 text-white">
       <nav className="flex flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-8 sm:py-5">
-        <Link to="/" aria-label="Raymond Ticketing, home">
-          <img src="/logo.svg" alt="Raymond Ticketing" className="h-12 w-12 sm:h-14 sm:w-14" />
+        <Link to="/" aria-label="Ray Ticketing, home">
+          <img src="/logo.svg" alt="Ray Ticketing" className="h-12 w-12 sm:h-14 sm:w-14" />
         </Link>
 
         {/* Icons on a phone, words on a bigger screen. */}

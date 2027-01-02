@@ -31,7 +31,7 @@ export default function Footer() {
         <div className="mx-auto grid max-w-5xl grid-cols-2 gap-8 lg:grid-cols-4">
           <div className="col-span-2 lg:col-span-1">
             <img src="/logo.svg" alt="" className="h-10 w-10" />
-            <p className="mt-3 font-semibold text-gray-100">Raymond Ticketing</p>
+            <p className="mt-3 font-semibold text-gray-100">Ray Ticketing</p>
             <p className="mt-2 text-gray-400">
               Buy tickets for parties and events, or sell tickets to your own. Every ticket has a QR code that is checked at the door.
             </p>
@@ -58,7 +58,7 @@ export default function Footer() {
         </div>
       )}
       <div className="mx-auto mt-8 flex max-w-5xl flex-wrap items-center justify-center gap-x-4 gap-y-2 text-gray-500">
-        <span>© {new Date().getFullYear()} Raymond Ticketing</span>
+        <span>© {new Date().getFullYear()} Ray Ticketing</span>
         <Link to="/terms" className="underline hover:text-gray-300">Terms and Refunds</Link>
         <Link to="/privacy" className="underline hover:text-gray-300">Privacy Policy</Link>
         {user && (
