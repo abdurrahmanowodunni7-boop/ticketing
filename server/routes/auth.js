@@ -98,7 +98,8 @@ router.post('/google', async (req, res) => {
       return res.status(403).json({ error: 'Log in to this account with its email and password.' });
     }
     if (role === 'ORGANIZER' && user.role === 'CUSTOMER') {
-      return res.status(409).json({ error: 'That email already has a buyer account. Use another email for organizing.' });
+      // One account can both buy and organize.
+      user = await prisma.user.update({ where: { id: user.id }, data: { role: 'ORGANIZER' } });
     }
     if (!user.emailVerifiedAt) {
       // Whoever made this account never proved the email was theirs, so their password goes.
@@ -120,7 +121,11 @@ router.post('/register', async (req, res) => {
 
   const existing = await prisma.user.findUnique({ where: { email } });
   if (existing) {
-    return res.status(409).json({ error: 'Email already registered' });
+    return res.status(409).json({
+      error: role === 'ORGANIZER'
+        ? 'You already have an account with this email. Log in, then tap Create Event.'
+        : 'Email already registered',
+    });
   }
 
   const passwordHash = await bcrypt.hash(password, 12);
@@ -168,6 +173,16 @@ router.post('/staff-link', async (req, res) => {
 router.get('/me', requireAuth, async (req, res) => {
   const user = await prisma.user.findUnique({ where: { id: req.user.id } });
   if (!user) return res.status(404).json({ error: 'User not found' });
+  res.json({ user: publicUser(user) });
+});
+
+// A buyer starts organizing with the same account. Payout and seller approval still apply.
+router.post('/become-organizer', requireAuth, async (req, res) => {
+  await prisma.user.updateMany({ where: { id: req.user.id, role: 'CUSTOMER' }, data: { role: 'ORGANIZER' } });
+  const user = await prisma.user.findUnique({ where: { id: req.user.id } });
+  if (user.role !== 'ORGANIZER' && user.role !== 'ADMIN') {
+    return res.status(403).json({ error: 'This account cannot organize events' });
+  }
   res.json({ user: publicUser(user) });
 });
 

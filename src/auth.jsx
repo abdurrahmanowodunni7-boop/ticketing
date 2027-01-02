@@ -105,6 +105,10 @@ export function AuthProvider({ children }) {
       save({ token: auth.token, user: data.user });
     },
     resendCode: () => authed('resend-code', {}),
+    becomeOrganizer: async () => {
+      const data = await authed('become-organizer', {});
+      save({ token: auth.token, user: data.user });
+    },
     forgotPassword: async (email) => {
       const { res, data } = await post('forgot-password', { email });
       if (!res.ok) throw new Error(data.error || 'Something went wrong');

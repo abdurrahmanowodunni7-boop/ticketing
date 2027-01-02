@@ -59,7 +59,7 @@ export default function Auth({ mode, role, staff }) {
       )}
       {isOrganizer && (
         <p className="mt-2 text-sm text-gray-400">
-          For people who sell tickets to their events. Use a different email from any customer account.
+          For people who sell tickets to their events. Already have an account? Log in, then tap Create Event.
         </p>
       )}
       <form onSubmit={submit} className="mt-6 space-y-4">

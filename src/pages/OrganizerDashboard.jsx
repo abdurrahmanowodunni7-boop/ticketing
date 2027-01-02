@@ -10,7 +10,7 @@ const badge = {
 };
 
 export default function OrganizerDashboard() {
-  const { user, token, logout } = useAuth();
+  const { user, token, logout, becomeOrganizer } = useAuth();
   const [events, setEvents] = useState(null);
   const [payoutReady, setPayoutReady] = useState(true);
   const [error, setError] = useState('');
@@ -70,11 +70,15 @@ export default function OrganizerDashboard() {
     return (
       <div className="mx-auto max-w-lg px-8 py-16">
         <p className="text-gray-300">
-          This is a customer account, so it can't create events. Create a separate organizer account with a different email.
+          Want to organize events? Use this same account. You can still buy tickets with it.
         </p>
-        <Link to="/organizer/signup" className="mt-4 inline-block text-purple-400 hover:underline">
-          Create an organizer account
-        </Link>
+        <button
+          onClick={() => becomeOrganizer().catch((err) => setActionError(err.message))}
+          className="mt-4 rounded-lg bg-purple-600 px-5 py-2 font-semibold hover:bg-purple-700"
+        >
+          Start organizing
+        </button>
+        {actionError && <p className="mt-3 text-red-400">{actionError}</p>}
       </div>
     );
   }
