@@ -73,7 +73,7 @@ function App() {
           {/* Door staff only scan. */}
           {user?.role !== 'SCANNER' && <NavItem to="/" label="Explore" icon="explore" />}
           {user?.role !== 'SCANNER' && <NavItem to="/my-tickets" label="My Tickets" icon="ticket" />}
-          {isOrganizer && <NavItem to="/organizer" label="Organizer" icon="calendar" />}
+          {isOrganizer && <NavItem to="/organizer" label="My Events" icon="calendar" />}
           {canScan && <NavItem to="/scan" label="Scan" icon="scan" />}
           {user?.isAdmin && <NavItem to="/admin" label="Admin" icon="admin" />}
           {!user && <NavItem to="/scan/login" label="Staff login" icon="staff" />}
