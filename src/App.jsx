@@ -3,6 +3,7 @@ import HowItWorks from './pages/HowItWorks';
 import Privacy from './pages/Privacy';
 import Terms from './pages/Terms';
 import Admin from './pages/Admin';
+import Footer from './Footer';
 import { WHATSAPP_URL } from './contact';
 import Home from './pages/Home';
 import EventDetails from './pages/EventDetails';
@@ -56,7 +57,7 @@ function NavItem({ to, label, icon }) {
 }
 
 function App() {
-  const { user, logout, logoutEverywhere } = useAuth();
+  const { user, logout } = useAuth();
   const { pathname } = useLocation();
   const isOrganizer = user && (user.role === 'ORGANIZER' || user.role === 'ADMIN');
   const canScan = user && (user.role === 'SCANNER' || isOrganizer);
@@ -129,17 +130,7 @@ function App() {
         <Route path="/organizer/events/:id/attendees" element={<OrganizerAttendees />} />
       </Routes>
 
-      <footer className="px-4 pt-10 text-center text-sm text-gray-500">
-        <Link to="/terms" className="underline hover:text-gray-300">Terms and Refunds</Link>
-        <span className="mx-2">·</span>
-        <Link to="/privacy" className="underline hover:text-gray-300">Privacy Policy</Link>
-        {user && (
-          <>
-            <span className="mx-2">·</span>
-            <button onClick={logoutEverywhere} className="underline hover:text-gray-300">Log out all devices</button>
-          </>
-        )}
-      </footer>
+      <Footer />
 
       {/* Help button on every page except the scanner, where it would get in the way. */}
       {!pathname.startsWith('/scan') && (
