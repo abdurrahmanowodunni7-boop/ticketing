@@ -1,0 +1,1 @@
+ALTER TABLE "User" ADD COLUMN "sellerApprovedAt" TIMESTAMP(3);

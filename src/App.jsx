@@ -2,6 +2,7 @@ import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom';
 import HowItWorks from './pages/HowItWorks';
 import Privacy from './pages/Privacy';
 import Terms from './pages/Terms';
+import Admin from './pages/Admin';
 import { WHATSAPP_URL } from './contact';
 import Home from './pages/Home';
 import EventDetails from './pages/EventDetails';
@@ -27,6 +28,7 @@ const ICONS = {
   scan: 'M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M7 12h10',
   staff: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0',
   logout: 'M10 4H5v16h5M14 8l4 4-4 4M18 12H9',
+  admin: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.500-1-8-4-8-9V6l8-3zM8.5 12l2.5 2.5 4.500-4.500',
 };
 
 function Icon({ name, className }) {
@@ -73,6 +75,7 @@ function App() {
           {user?.role !== 'SCANNER' && <NavItem to="/my-tickets" label="My Tickets" icon="ticket" />}
           {isOrganizer && <NavItem to="/organizer" label="Organizer" icon="calendar" />}
           {canScan && <NavItem to="/scan" label="Scan" icon="scan" />}
+          {user?.isAdmin && <NavItem to="/admin" label="Admin" icon="admin" />}
           {!user && <NavItem to="/scan/login" label="Staff login" icon="staff" />}
         </div>
 
@@ -105,6 +108,7 @@ function App() {
         <Route path="/how-it-works" element={<HowItWorks />} />
         <Route path="/privacy" element={<Privacy />} />
         <Route path="/terms" element={<Terms />} />
+        <Route path="/admin" element={<Admin />} />
         <Route path="/" element={<Home />} />
         <Route path="/events/:id" element={<EventDetails />} />
         <Route path="/tickets/:orderId" element={<Tickets />} />

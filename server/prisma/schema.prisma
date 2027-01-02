@@ -68,6 +68,8 @@ model User {
   emailVerifiedAt DateTime?
   // Raised to end every session of this account.
   tokenVersion   Int      @default(0)
+  // Set when the admin lets this organizer sell for real money.
+  sellerApprovedAt DateTime?
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 

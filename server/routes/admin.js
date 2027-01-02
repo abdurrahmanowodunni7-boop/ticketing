@@ -1,10 +1,63 @@
 const express = require('express');
 const { z } = require('zod');
 const prisma = require('../lib/prisma');
-const { requireAuth, requireRole } = require('../middleware/auth');
+const { requireAuth } = require('../middleware/auth');
+const { isAdmin } = require('../lib/admins');
+const { live } = require('../lib/sellers');
+const { sendMail } = require('../lib/mailer');
 
 const router = express.Router();
-router.use(requireAuth, requireRole('ADMIN'));
+router.use(requireAuth, async (req, res, next) => {
+  const user = await prisma.user.findUnique({ where: { id: req.user.id } });
+  if (!isAdmin(user)) return res.status(403).json({ error: 'You do not have permission' });
+  next();
+});
+
+// Everyone with an organizer account, those waiting first.
+router.get('/sellers', async (req, res) => {
+  const users = await prisma.user.findMany({
+    where: { role: 'ORGANIZER' },
+    orderBy: { createdAt: 'desc' },
+    include: { eventsOrganized: { select: { title: true } } },
+  });
+  const sellers = users.map((u) => ({
+    id: u.id,
+    name: u.name,
+    email: u.email,
+    emailVerified: !!u.emailVerifiedAt,
+    joinedAt: u.createdAt,
+    approved: !!u.sellerApprovedAt,
+    bank: u.subaccountCode ? `${u.accountName}, ${u.bankName}, ending ${u.accountLast4}` : null,
+    events: u.eventsOrganized.map((e) => e.title),
+  }));
+  sellers.sort((a, b) => a.approved - b.approved);
+  res.json({ live: live(), sellers });
+});
+
+router.post('/sellers/:id/approve', async (req, res) => {
+  const user = await prisma.user.findUnique({ where: { id: req.params.id } });
+  if (!user || user.role !== 'ORGANIZER') return res.status(404).json({ error: 'Seller not found' });
+  if (!user.emailVerifiedAt) return res.status(400).json({ error: 'They have not verified their email yet.' });
+
+  await prisma.user.update({ where: { id: user.id }, data: { sellerApprovedAt: new Date() } });
+  sendMail({
+    to: user.email,
+    subject: 'You can now sell tickets on Raymond Ticketing',
+    html: '<p>Your seller account has been approved. You can now publish events and sell tickets.</p>',
+    text: 'Your seller account has been approved. You can now publish events and sell tickets.',
+  }).catch((err) => console.error('Approval email failed:', err.message));
+  res.json({ ok: true });
+});
+
+// Removing approval stops new sales. Tickets already bought keep working.
+router.post('/sellers/:id/remove', async (req, res) => {
+  const { count } = await prisma.user.updateMany({
+    where: { id: req.params.id, role: 'ORGANIZER' },
+    data: { sellerApprovedAt: null },
+  });
+  if (!count) return res.status(404).json({ error: 'Seller not found' });
+  res.json({ ok: true });
+});
 
 // See the current fee settings.
 router.get('/fees', async (req, res) => {

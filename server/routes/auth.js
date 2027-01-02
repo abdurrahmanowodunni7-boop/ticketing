@@ -5,6 +5,7 @@ const jwt = require('jsonwebtoken');
 const { z } = require('zod');
 const prisma = require('../lib/prisma');
 const { requireAuth } = require('../middleware/auth');
+const { isAdmin } = require('../lib/admins');
 const { loginLimiter, forgotLimiter, resetLimiter } = require('../lib/limits');
 const { issueCode, checkCode, sendCodeEmail } = require('../lib/codes');
 const { readStaffLink } = require('../lib/stafflink');
@@ -48,6 +49,7 @@ function publicUser(user) {
     phone: user.phone,
     role: user.role,
     emailVerified: !!user.emailVerifiedAt,
+    isAdmin: isAdmin(user), // only decides whether the Admin link is shown
   };
 }
 
